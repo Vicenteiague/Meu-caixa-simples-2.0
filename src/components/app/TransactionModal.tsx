@@ -1,5 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { Banknote, Check, CreditCard, Minus, Package, Plus, QrCode, Smartphone, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Banknote,
+  Check,
+  ChevronDown,
+  CreditCard,
+  Minus,
+  Package,
+  Plus,
+  QrCode,
+  Search,
+  Smartphone,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { cn } from '../../lib/utils';
 import type { PaymentMethod, Product, Transaction, TransactionType } from '../../types/finance';
@@ -54,8 +67,11 @@ export function TransactionModal({
   const [description, setDescription] = useState('');
   const [products] = useLocalStorage<Product[]>(PRODUCTS_STORAGE_KEY, []);
   const [selectedProductId, setSelectedProductId] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [qty, setQty] = useState(1);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const pickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCategory(type === 'income' ? 'produto' : 'material');
@@ -63,14 +79,34 @@ export function TransactionModal({
     setPaymentMethod('dinheiro');
     setDescription('');
     setSelectedProductId('');
+    setProductSearch('');
+    setPickerOpen(false);
     setQty(1);
     setCart([]);
   }, [type, isOpen]);
 
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+        setPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [pickerOpen]);
+
+  const filteredProducts = useMemo(() => {
+    const query = productSearch.trim().toLowerCase();
+    if (!query) return products;
+    return products.filter((p) => p.name.toLowerCase().includes(query));
+  }, [products, productSearch]);
+
   if (!isOpen) return null;
 
   const categories = isIncome ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-  const showProductsPicker = isIncome && category === 'produto' && products.length > 0;
+  const showProductsPicker = isIncome && category === 'produto';
+  const selectedProduct = products.find((p) => p.id === selectedProductId);
   const cartTotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
   const effectiveTotal = cart.length > 0 ? cartTotal : parseFloat(amount || '0');
 
@@ -97,7 +133,19 @@ export function TransactionModal({
         : [...prev, { productId: found.id, name: found.name, price: found.price, qty }]
     );
     setSelectedProductId('');
+    setProductSearch('');
+    setPickerOpen(false);
     setQty(1);
+  };
+
+  const updateCartItemQty = (productId: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.productId === productId ? { ...item, qty: item.qty + delta } : item
+        )
+        .filter((item) => item.qty > 0)
+    );
   };
 
   const removeFromCart = (productId: string) => {
@@ -137,7 +185,7 @@ export function TransactionModal({
       <Card className="w-full max-w-lg rounded-b-none rounded-t-3xl animate-slide-up max-h-[92vh] overflow-y-auto">
         <div
           className={cn(
-            'p-4 rounded-t-3xl flex items-center justify-between sticky top-0 z-10',
+            'p-4 rounded-t-3xl flex items-center justify-between sticky top-0 z-20',
             isIncome ? 'gradient-success' : 'gradient-expense'
           )}
         >
@@ -235,25 +283,46 @@ export function TransactionModal({
           )}
 
           {showProductsPicker && (
-            <div className="space-y-3">
+            <div className="space-y-3" ref={pickerRef}>
               <label className="block text-sm font-semibold text-muted-foreground">
-                <Package className="w-4 h-4 inline mr-1" />
+                <Package className="w-4 h-4 inline mr-1.5" />
                 Produtos vendidos (com quantidade)
               </label>
+
               <div className="flex gap-2 items-stretch">
-                <select
-                  value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
-                  className="h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen((prev) => !prev)}
+                  className={cn(
+                    'h-12 min-w-0 flex-1 rounded-xl border-2 border-input bg-background px-3 text-sm flex items-center justify-between gap-2 text-left transition-colors cursor-pointer',
+                    pickerOpen && 'border-primary ring-2 ring-ring/20'
+                  )}
+                  aria-expanded={pickerOpen}
+                  aria-label="Procurar produto cadastrado"
                 >
-                  <option value="">Escolha o produto</option>
-                  {products.map((prod) => (
-                    <option key={prod.id} value={prod.id}>
-                      {prod.name} — {prod.price > 0 ? formatCurrencySimple(prod.price) : 'sem preço'}
-                    </option>
-                  ))}
-                </select>
-                <div className="flex items-center border border-input rounded-md h-12 shrink-0">
+                  <span
+                    className={cn(
+                      'truncate',
+                      selectedProduct ? 'text-foreground font-semibold' : 'text-foreground/80'
+                    )}
+                  >
+                    {selectedProduct
+                      ? `${selectedProduct.name} — ${
+                          selectedProduct.price > 0
+                            ? formatCurrencySimple(selectedProduct.price)
+                            : 'sem preço'
+                        }`
+                      : 'Escolha o produto'}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      'w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200',
+                      pickerOpen && 'rotate-180'
+                    )}
+                  />
+                </button>
+
+                <div className="flex items-center border-2 border-input bg-background rounded-xl h-12 shrink-0">
                   <button
                     type="button"
                     onClick={() => setQty((q) => (q > 1 ? q - 1 : 1))}
@@ -267,7 +336,7 @@ export function TransactionModal({
                     inputMode="numeric"
                     value={qty}
                     onChange={(e) => handleQtyInput(e.target.value)}
-                    className="w-10 text-center font-bold text-sm bg-transparent outline-none"
+                    className="w-9 text-center font-bold text-sm bg-transparent outline-none tabular-nums"
                     aria-label="Quantidade"
                   />
                   <button
@@ -279,10 +348,11 @@ export function TransactionModal({
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
+
                 <Button
                   type="button"
                   size="icon"
-                  className="h-12 w-12 shrink-0"
+                  className="h-12 w-12 rounded-xl shrink-0"
                   onClick={addToCart}
                   disabled={!selectedProductId}
                   aria-label="Adicionar produto à venda"
@@ -291,25 +361,97 @@ export function TransactionModal({
                 </Button>
               </div>
 
+              {pickerOpen && (
+                <div className="rounded-xl border-2 border-border bg-card shadow-float p-2.5 space-y-2 animate-scale-in">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={productSearch}
+                      onChange={(e) => setProductSearch(e.target.value)}
+                      placeholder="Procurar produto cadastrado..."
+                      autoFocus
+                      className="w-full h-10 rounded-lg border border-input bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
+                    />
+                  </div>
+
+                  {products.length === 0 ? (
+                    <p className="text-xs text-muted-foreground text-center py-4 px-2">
+                      Nenhum produto cadastrado ainda. Cadastre na aba Produtos para selecionar aqui.
+                    </p>
+                  ) : filteredProducts.length === 0 ? (
+                    <p className="text-xs text-muted-foreground text-center py-4 px-2">
+                      Nenhum produto encontrado para &ldquo;{productSearch}&rdquo;.
+                    </p>
+                  ) : (
+                    <div className="max-h-44 overflow-y-auto divide-y divide-border/60">
+                      {filteredProducts.map((prod) => {
+                        const isSelected = prod.id === selectedProductId;
+                        return (
+                          <button
+                            key={prod.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedProductId(prod.id);
+                              setPickerOpen(false);
+                            }}
+                            className={cn(
+                              'w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 rounded-lg transition-colors cursor-pointer',
+                              isSelected ? 'bg-success-light text-success' : 'hover:bg-muted/70'
+                            )}
+                          >
+                            <span className="text-sm font-medium truncate">{prod.name}</span>
+                            <span className="text-xs font-bold tabular-nums shrink-0 text-muted-foreground">
+                              {prod.price > 0 ? formatCurrencySimple(prod.price) : 'sem preço'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {cart.length > 0 && (
                 <div className="space-y-2">
                   {cart.map((item) => (
                     <div
                       key={item.productId}
-                      className="flex items-center justify-between gap-3 p-3 rounded-xl border-2 border-border"
+                      className="flex items-center justify-between gap-2 p-3 rounded-xl border-2 border-border"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="font-semibold text-sm text-foreground truncate">
-                          {item.qty}x {item.name}
+                          {item.name}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatCurrencySimple(item.price)} cada
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {formatCurrencySimple(item.price)} cada ·{' '}
+                          <span className="font-semibold text-foreground">
+                            {formatCurrencySimple(item.price * item.qty)}
+                          </span>
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-bold text-sm text-foreground">
-                          {formatCurrencySimple(item.price * item.qty)}
-                        </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center border border-input rounded-lg h-8">
+                          <button
+                            type="button"
+                            onClick={() => updateCartItemQty(item.productId, -1)}
+                            className="w-7 h-full flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                            aria-label="Diminuir quantidade do item"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="w-6 text-center text-xs font-bold tabular-nums">
+                            {item.qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateCartItemQty(item.productId, 1)}
+                            className="w-7 h-full flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                            aria-label="Aumentar quantidade do item"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.productId)}
