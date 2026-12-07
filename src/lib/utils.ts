@@ -1,0 +1,27 @@
+export function cn(...inputs: Array<string | undefined | null | false>): string {
+  return inputs.filter(Boolean).join(' ');
+}
+
+export function formatBRL(value: number): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(value);
+}
+
+export const WHATSAPP_URL =
+  'https://api.whatsapp.com/send?phone=5567993174612&text=' +
+  encodeURIComponent('Vim do App Meu Caixa Simples');
+
+export const START_FREE_URL = 'https://meucaixasimples.biositesai.workers.dev';
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  produto: 'Produto',
+  servico: 'Serviço',
+  aluguel: 'Aluguel',
+  material: 'Material',
+  transporte: 'Transporte',
+  alimentacao: 'Alimentação',
+  pix: 'Pix',
+  outros: 'Outros',
+};
