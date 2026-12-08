@@ -771,7 +771,6 @@ export default function LandingPage() {
                           ))}
                         </div>
                         <span className="font-mono-pro font-bold text-white text-base">4.9</span>
-                        <span className="text-white/75">(2.300+ avaliações)</span>
                       </div>
 
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5 text-white/90">
