@@ -9,6 +9,10 @@ export function formatBRL(value: number): string {
   }).format(value);
 }
 
+export function formatPercent(value: number): string {
+  return `${value.toFixed(1).replace('.', ',')}%`;
+}
+
 export const WHATSAPP_URL =
   'https://api.whatsapp.com/send?phone=5567993174612&text=' +
   encodeURIComponent('Vim do App Meu Caixa Simples');

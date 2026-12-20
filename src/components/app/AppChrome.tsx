@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { CATEGORY_LABELS, cn, formatBRL } from '../../lib/utils';
 import type { AppTab, Transaction } from '../../types/finance';
@@ -105,10 +106,25 @@ export function AppHeader({
 
         <div className="flex items-center gap-2">
           {loggedIn && pendingCount > 0 && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-warning-light text-warning text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() =>
+                toast.info(
+                  pendingCount === 1
+                    ? '1 item aguardando sincronização'
+                    : `${pendingCount} itens aguardando sincronização`
+                )
+              }
+              className="flex items-center gap-1 px-2 py-1 rounded-full bg-warning-light text-warning text-xs font-semibold hover:opacity-85 active:scale-95 transition-all cursor-pointer touch-manipulation"
+              aria-label={
+                pendingCount === 1
+                  ? '1 item aguardando sincronização'
+                  : `${pendingCount} itens aguardando sincronização`
+              }
+            >
               <CloudOff className="w-3 h-3" />
               <span>{pendingCount}</span>
-            </div>
+            </button>
           )}
           {isSyncing ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent text-accent-foreground text-xs font-medium">

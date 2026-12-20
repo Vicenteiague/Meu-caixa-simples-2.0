@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Calculator, DollarSign, Package, Percent, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { cn, formatBRL } from '../../lib/utils';
+import { cn, formatBRL, formatPercent } from '../../lib/utils';
 import type { Product } from '../../types/finance';
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '../ui/primitives';
 import { PRODUCTS_STORAGE_KEY } from './TransactionModal';
@@ -100,7 +100,7 @@ export function ProductsTab({ onOpenCalculator }: { onOpenCalculator?: () => voi
                         profit >= 0 ? 'text-primary' : 'text-destructive'
                       )}
                     >
-                      Lucro: {formatBRL(profit)} ({margin.toFixed(0)}%)
+                      Lucro: {formatBRL(profit)} ({formatPercent(margin)})
                     </p>
                   </div>
                   <Button
@@ -337,8 +337,8 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
                       : 'text-muted-foreground'
                 )}
               >
-                {margin >= 0 ? '+' : ''}
-                {margin.toFixed(1)}%
+                {margin > 0 ? '+' : ''}
+                {formatPercent(margin)}
               </p>
             </div>
           </div>

@@ -3,7 +3,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Calendar as CalendarIcon,
-  DollarSign,
   Flame,
   Package,
   Target,
@@ -15,7 +14,7 @@ import { endOfDay, endOfMonth, endOfWeek, format, parseISO, startOfDay, startOfM
 import { ptBR } from 'date-fns/locale';
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { CATEGORY_LABELS, cn, formatBRL } from '../../lib/utils';
+import { CATEGORY_LABELS, cn, formatBRL, formatPercent } from '../../lib/utils';
 import type { PeriodSummary, Product, Transaction } from '../../types/finance';
 import { Card, CardContent, CardHeader, CardTitle, SimpleCalendar } from '../ui/primitives';
 import { PRODUCTS_STORAGE_KEY } from './TransactionModal';
@@ -43,14 +42,16 @@ function ProductsBreakdown({
   list,
   others,
   hasProducts,
+  totalExpenses,
 }: {
   list: ProductStat[];
   others: UnregisteredStat;
   hasProducts: boolean;
+  totalExpenses: number;
 }) {
   const totalSales = list.reduce((acc, item) => acc + item.sales, 0) + others.sales;
   const totalCost = list.reduce((acc, item) => acc + item.cost, 0);
-  const totalProfit = totalSales - totalCost;
+  const totalProfit = totalSales - totalCost - totalExpenses;
   const margin = totalSales > 0 ? (totalProfit / totalSales) * 100 : 0;
 
   if (list.length === 0) {
@@ -139,7 +140,7 @@ function ProductsBreakdown({
                       Lucro: {formatBRL(profit)}
                     </p>
                     <p className={cn('font-semibold', profit >= 0 ? 'text-success' : 'text-destructive')}>
-                      {pct.toFixed(1)}%
+                      Margem: {formatPercent(pct)}
                     </p>
                   </div>
                 </div>
@@ -150,16 +151,21 @@ function ProductsBreakdown({
           <div className="p-4 bg-muted/50 border-t border-border">
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm tabular-nums">
               <p className="text-muted-foreground">
-                Vendas totais: <span className="font-bold text-foreground">{formatBRL(totalSales)}</span>
+                Faturamento: <span className="font-bold text-foreground">{formatBRL(totalSales)}</span>
               </p>
               <p className="text-muted-foreground">
                 Custo total: <span className="font-bold text-foreground">{formatBRL(totalCost)}</span>
               </p>
+              {totalExpenses > 0 && (
+                <p className="text-muted-foreground col-span-2">
+                  Despesas: <span className="font-bold text-destructive">{formatBRL(totalExpenses)}</span>
+                </p>
+              )}
               <p className={cn('font-bold', totalProfit >= 0 ? 'text-success' : 'text-destructive')}>
                 Lucro: {formatBRL(totalProfit)}
               </p>
               <p className={cn('font-bold', totalProfit >= 0 ? 'text-success' : 'text-destructive')}>
-                {margin.toFixed(1)}% de margem
+                Margem: {formatPercent(margin)}
               </p>
             </div>
           </div>
@@ -290,8 +296,12 @@ export function ReportsTab({
       list: Array.from(map.values()).sort((a, b) => b.qty - a.qty),
       others,
       totalTx: productSales.length,
+      totalCost: Array.from(map.values()).reduce((acc, item) => acc + item.cost, 0),
     };
   }, [periodTransactions, products]);
+
+  const netProfit = summary.totalIncome - productReport.totalCost - summary.totalExpense;
+  const netMargin = summary.totalIncome > 0 ? (netProfit / summary.totalIncome) * 100 : 0;
 
   const customTx = useMemo(
     () => (period === 'custom' && startDate && endDate ? getTransactionsByPeriod(startDate, endDate) : []),
@@ -302,7 +312,7 @@ export function ReportsTab({
   const goalPct = monthlyGoal > 0 ? (monthlySummary.totalIncome / monthlyGoal) * 100 : 0;
 
   const pieData = [
-    { name: 'Vendas', value: summary.totalIncome, color: CHART_COLORS.income },
+    { name: 'Faturamento', value: summary.totalIncome, color: CHART_COLORS.income },
     { name: 'Despesas', value: summary.totalExpense, color: CHART_COLORS.expense },
   ].filter((d) => d.value > 0);
 
@@ -425,27 +435,30 @@ export function ReportsTab({
           <Card
             className={cn(
               'overflow-hidden',
-              summary.profit >= 0 ? 'border-success' : 'border-destructive'
+              netProfit >= 0 ? 'border-success' : 'border-destructive'
             )}
           >
-            <div className={cn('p-5', summary.profit >= 0 ? 'gradient-success' : 'gradient-expense')}>
+            <div className={cn('p-5', netProfit >= 0 ? 'gradient-success' : 'gradient-expense')}>
               <p className="text-sm font-medium text-primary-foreground/80 mb-1">
                 Lucro {periodLabels[period]}
               </p>
               <p className="text-4xl font-extrabold text-primary-foreground flex items-center gap-2 tabular-nums">
-                {summary.profit >= 0 ? (
+                {netProfit >= 0 ? (
                   <TrendingUp className="w-8 h-8" />
                 ) : (
                   <TrendingDown className="w-8 h-8" />
                 )}
-                {formatBRL(summary.profit)}
+                {formatBRL(netProfit)}
+              </p>
+              <p className="text-sm font-medium text-primary-foreground/90 mt-1 tabular-nums">
+                Margem: {formatPercent(netMargin)}
               </p>
             </div>
           </Card>
 
           <div className="grid grid-cols-2 gap-3">
             <Card className="p-4">
-              <p className="text-xs text-muted-foreground font-medium mb-1">Vendas</p>
+              <p className="text-xs text-muted-foreground font-medium mb-1">Faturamento</p>
               <p className="text-2xl font-bold text-success tabular-nums">
                 {formatBRL(summary.totalIncome)}
               </p>
@@ -458,28 +471,12 @@ export function ReportsTab({
             </Card>
           </div>
 
-          <Card className="p-4 border-primary/30">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground font-medium mb-1">Faturamento</p>
-                <p className="text-2xl font-bold text-primary tabular-nums">
-                  {formatBRL(summary.totalIncome)}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Vendas cheias, sem desconto de compras e gastos
-                </p>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shrink-0">
-                <DollarSign className="w-5 h-5 text-primary" />
-              </div>
-            </div>
-          </Card>
-
           {(productReport.totalTx > 0 || products.length > 0) && period !== 'custom' && (
             <ProductsBreakdown
               list={productReport.list}
               others={productReport.others}
               hasProducts={products.length > 0}
+              totalExpenses={summary.totalExpense}
             />
           )}
 
@@ -488,6 +485,7 @@ export function ReportsTab({
               list={productReport.list}
               others={productReport.others}
               hasProducts={products.length > 0}
+              totalExpenses={summary.totalExpense}
             />
           )}
 
@@ -600,7 +598,7 @@ export function ReportsTab({
                   />
                 </div>
                 <p className="text-right text-sm font-semibold mt-2 text-muted-foreground tabular-nums">
-                  {goalPct.toFixed(0)}% alcançado
+                  {formatPercent(goalPct)} alcançado
                 </p>
               </CardContent>
             </Card>
