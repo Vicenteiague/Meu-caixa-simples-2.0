@@ -120,7 +120,7 @@ function MouseSpotlight() {
     return () => window.removeEventListener('mousemove', onMove);
   }, [x, y]);
 
-  const background = useMotionTemplate`radial-gradient(380px circle at ${smoothX}px ${smoothY}px, hsl(172 80% 55% / 0.10), transparent 60%)`;
+  const background = useMotionTemplate`radial-gradient(380px circle at ${smoothX}px ${smoothY}px, rgba(234, 223, 175, 0.09), transparent 60%)`;
 
   return (
     <motion.div
@@ -136,24 +136,24 @@ function AmbientBackground() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
       <motion.div
         className="absolute -top-40 -left-40 w-[700px] h-[700px] rounded-full blur-3xl opacity-40"
-        style={{ background: 'radial-gradient(circle, hsl(172 80% 50%) 0%, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, #255765 0%, transparent 70%)' }}
         animate={{ x: [0, 80, -40, 0], y: [0, 60, -20, 0] }}
         transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className="absolute top-1/3 -right-40 w-[600px] h-[600px] rounded-full blur-3xl opacity-30"
-        style={{ background: 'radial-gradient(circle, hsl(260 80% 55%) 0%, transparent 70%)' }}
+        className="absolute top-1/3 -right-40 w-[600px] h-[600px] rounded-full blur-3xl opacity-35"
+        style={{ background: 'radial-gradient(circle, #216B50 0%, transparent 70%)' }}
         animate={{ x: [0, -60, 40, 0], y: [0, 40, -60, 0] }}
         transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
       />
       <motion.div
-        className="absolute bottom-0 left-1/3 w-[500px] h-[500px] rounded-full blur-3xl opacity-25"
-        style={{ background: 'radial-gradient(circle, hsl(200 90% 55%) 0%, transparent 70%)' }}
+        className="absolute bottom-0 left-1/3 w-[520px] h-[520px] rounded-full blur-3xl opacity-25"
+        style={{ background: 'radial-gradient(circle, #9B8B5E 0%, transparent 70%)' }}
         animate={{ x: [0, 40, -60, 0], y: [0, -60, 30, 0] }}
         transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
       />
       <div
-        className="absolute inset-0 opacity-[0.05] mix-blend-overlay"
+        className="absolute inset-0 opacity-[0.04] mix-blend-overlay"
         style={{
           backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")`,
         }}
@@ -218,17 +218,14 @@ export default function LandingPage() {
 
   return (
     <div
-      className="relative min-h-screen overflow-x-clip text-white"
-      style={{
-        background: 'radial-gradient(ellipse at top, #0c1424 0%, #050810 45%, #03060d 100%)',
-        fontFamily: 'var(--font-body)',
-      }}
+      className="relative min-h-screen overflow-x-clip site-luxury-bg"
+      style={{ fontFamily: 'var(--font-body)' }}
     >
       <motion.div
         className="fixed top-0 left-0 right-0 h-[2px] origin-left z-50"
         style={{
           scaleX,
-          background: 'linear-gradient(90deg, hsl(172 80% 55%), hsl(260 80% 65%))',
+          background: 'linear-gradient(90deg, #9B8B5E, #EADFAF, #216B50)',
         }}
       />
 
@@ -239,26 +236,26 @@ export default function LandingPage() {
         initial={{ y: -30, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="sticky top-0 z-40 backdrop-blur-xl bg-black/30 border-b border-white/5"
+        className="sticky top-0 z-40 backdrop-blur-xl bg-[#081921]/75 border-b border-[#BCA774]/15"
       >
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center shadow-[0_0_20px_hsl(172_80%_50%_/_0.5)]">
-              <Wallet className="w-4 h-4 text-black" />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#216B50] to-[#0F2F29] border border-[#BCA774]/45 flex items-center justify-center shadow-[0_0_20px_rgba(33,107,80,0.45)]">
+              <Wallet className="w-4 h-4 text-[#EADFAF]" />
             </div>
             <span className="font-display font-semibold text-lg text-white">
-              Meu Caixa Simples
+              Meu Caixa <span className="text-[#EADFAF]">Simples</span>
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <Link to="/auth" className="hidden sm:block">
-              <button className="px-4 py-2 text-sm text-white/70 hover:text-white transition-colors cursor-pointer">
+              <button className="px-4 py-2 text-sm text-[#EFFCFA]/80 hover:text-[#EADFAF] transition-colors cursor-pointer">
                 Entrar
               </button>
             </Link>
             <a href={START_FREE_URL} target="_blank" rel="noopener noreferrer">
-              <button className="px-4 py-2 text-sm font-semibold rounded-lg bg-white text-black hover:bg-white/90 transition-all hover:shadow-[0_8px_24px_rgba(255,255,255,0.15)] hover:-translate-y-0.5 cursor-pointer">
+              <button className="px-4 py-2 text-sm font-semibold rounded-full bg-gradient-to-b from-white to-[#EFFCFA] text-[#081921] hover:brightness-95 transition-all shadow-[0_6px_20px_rgba(8,25,33,0.45)] hover:-translate-y-0.5 cursor-pointer">
                 Começar grátis
               </button>
             </a>
@@ -272,10 +269,10 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md mb-8"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F2F29]/70 border border-[#BCA774]/30 backdrop-blur-md mb-8"
           >
-            <Sparkles className="w-3.5 h-3.5 text-teal-300" />
-            <span className="text-[11px] uppercase tracking-[0.18em] text-white/70">
+            <Sparkles className="w-3.5 h-3.5 text-[#EADFAF]" />
+            <span className="text-[11px] uppercase tracking-[0.18em] text-[#EFFCFA]/85">
               Para pequenos empreendedores
             </span>
           </motion.div>
@@ -288,7 +285,7 @@ export default function LandingPage() {
           >
             O controle financeiro do seu negócio,
             <br />
-            <span className="italic bg-gradient-to-r from-teal-300 via-teal-400 to-purple-300 bg-clip-text text-transparent">
+            <span className="italic bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
               na palma da sua mão.
             </span>
           </motion.h1>
@@ -297,7 +294,7 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="mt-8 text-body-pro text-white/60 max-w-xl mx-auto font-light leading-relaxed"
+            className="mt-8 text-body-pro text-[#EFFCFA]/80 max-w-xl mx-auto font-light leading-relaxed"
           >
             Registre vendas, despesas e Pix em segundos. Saiba quanto está lucrando todos os dias —
             direto do seu celular, mesmo sem internet.
@@ -318,7 +315,7 @@ export default function LandingPage() {
               <motion.button
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-[14px] rounded-lg bg-teal-300 text-black font-semibold text-sm tracking-[0.03em] transition-shadow hover:bg-teal-200 hover:shadow-[0_8px_24px_hsl(172_80%_50%_/_0.35)] cursor-pointer"
+                className="btn-primario w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-[14px] rounded-full font-semibold text-sm tracking-[0.03em] transition-all cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
                 Falar no WhatsApp
@@ -334,7 +331,7 @@ export default function LandingPage() {
               <motion.button
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-[13px] rounded-lg bg-transparent border border-white/15 text-white font-medium text-sm tracking-[0.03em] hover:border-teal-300/40 hover:text-teal-300 hover:bg-white/[0.03] transition-all cursor-pointer"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-[13px] rounded-full bg-[#081921]/40 border border-[#BCA774]/45 text-[#EFFCFA] font-medium text-sm tracking-[0.03em] hover:border-[#EADFAF] hover:text-[#EADFAF] hover:bg-[#0F2F29]/60 transition-all backdrop-blur-md cursor-pointer"
               >
                 Começar grátis
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -348,24 +345,24 @@ export default function LandingPage() {
             transition={{ duration: 0.85, delay: 0.65, ease: [0.22, 1, 0.36, 1] }}
             className="mt-10 max-w-md mx-auto"
           >
-            <div className="relative rounded-3xl px-6 py-8 sm:px-8 sm:py-9 bg-gradient-to-b from-[#0a2b20] via-[#061c14] to-[#03110c] border border-[#e5be63]/35 overflow-hidden shadow-[0_28px_70px_-15px_rgba(0,0,0,0.85),0_0_55px_rgba(16,185,129,0.14)]">
-              <div className="pointer-events-none absolute top-0 left-10 right-10 h-px bg-gradient-to-r from-transparent via-[#f3d47a]/70 to-transparent" />
+            <div className="relative rounded-3xl px-6 py-8 sm:px-8 sm:py-9 bg-gradient-to-b from-[#0F2F29]/95 via-[#081921]/95 to-[#0D233B]/95 border border-[#BCA774]/40 overflow-hidden shadow-[0_28px_70px_-15px_rgba(8,25,33,0.9),0_0_55px_rgba(33,107,80,0.2)]">
+              <div className="pointer-events-none absolute top-0 left-10 right-10 h-px bg-gradient-to-r from-transparent via-[#EADFAF]/75 to-transparent" />
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{
                   background:
-                    'radial-gradient(360px circle at 50% 18%, rgba(235, 198, 107, 0.16), transparent 60%), radial-gradient(420px circle at 50% 42%, rgba(16, 185, 129, 0.22), transparent 65%)',
+                    'radial-gradient(360px circle at 50% 18%, rgba(234, 223, 175, 0.14), transparent 60%), radial-gradient(420px circle at 50% 42%, rgba(33, 107, 80, 0.24), transparent 65%)',
                 }}
               />
 
               <div className="relative">
                 <h2 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-white">
                   Meu Caixa{' '}
-                  <span className="bg-gradient-to-r from-[#f8e196] via-[#e5be63] to-[#f4d786] bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
                     Simples.
                   </span>
                 </h2>
-                <p className="mt-1.5 text-sm sm:text-base font-medium text-white/90">
+                <p className="mt-1.5 text-sm sm:text-base font-medium text-[#EFFCFA]/90">
                   A solução que você precisa!
                 </p>
 
@@ -473,10 +470,10 @@ export default function LandingPage() {
                     <motion.button
                       whileHover={{ scale: 1.02, y: -1 }}
                       whileTap={{ scale: 0.98 }}
-                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0e9f6e] via-[#10b981] to-[#059669] border-2 border-[#f3d47a]/85 text-white font-bold text-base shadow-[0_0_28px_rgba(16,185,129,0.45),0_8px_20px_rgba(0,0,0,0.45)] hover:brightness-110 transition-all cursor-pointer"
+                      className="btn-primario w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full font-bold text-base transition-all cursor-pointer"
                     >
                       <span>Baixar Grátis Agora</span>
-                      <Link2 className="w-4 h-4 text-[#fdf0b5]" />
+                      <Link2 className="w-4 h-4 text-[#EADFAF]" />
                     </motion.button>
                   </a>
                 </div>
@@ -524,14 +521,14 @@ export default function LandingPage() {
               {/* Rising financial trend curves */}
               <path
                 d="M-20 320 C 120 305, 220 275, 340 285 C 460 295, 580 215, 790 115"
-                stroke="#e5be63"
+                stroke="#BCA774"
                 strokeOpacity="0.45"
                 strokeWidth="1.5"
               />
               <path
                 d="M-20 345 C 140 325, 290 290, 420 250 C 560 205, 670 145, 810 85"
-                stroke="#34d399"
-                strokeOpacity="0.4"
+                stroke="#216B50"
+                strokeOpacity="0.55"
                 strokeWidth="1.3"
               />
 
@@ -566,7 +563,7 @@ export default function LandingPage() {
                     y1={c.wickTop}
                     x2={c.x + 4}
                     y2={c.wickBot}
-                    stroke={c.gold ? '#e8bf5a' : '#34d399'}
+                    stroke={c.gold ? '#BCA774' : '#216B50'}
                     strokeWidth="1.2"
                   />
                   <rect
@@ -575,8 +572,8 @@ export default function LandingPage() {
                     width="8"
                     height={c.h}
                     rx="1.5"
-                    fill={c.gold ? '#e8bf5a' : '#10b981'}
-                    fillOpacity="0.65"
+                    fill={c.gold ? '#EADFAF' : '#216B50'}
+                    fillOpacity="0.7"
                   />
                 </g>
               ))}
@@ -595,33 +592,33 @@ export default function LandingPage() {
                 { cx: 632, cy: 290, r: 1.5, o: 0.6 },
                 { cx: 185, cy: 312, r: 1.6, o: 0.65 },
               ].map((s, idx) => (
-                <circle key={idx} cx={s.cx} cy={s.cy} r={s.r} fill="#fbe597" fillOpacity={s.o} />
+                <circle key={idx} cx={s.cx} cy={s.cy} r={s.r} fill="#EADFAF" fillOpacity={s.o} />
               ))}
             </svg>
 
             {/* Trust Card with luminous gold + emerald gradient rim */}
             <div className="max-w-2xl mx-auto relative">
               {/* Outer edge light flares (outside overflow-hidden so they actually glow) */}
-              <div className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 w-52 h-3 rounded-full bg-[#fff1b5]/65 blur-md" />
-              <div className="pointer-events-none absolute top-10 -left-1.5 w-3 h-40 rounded-full bg-[#f3d47a]/65 blur-md" />
-              <div className="pointer-events-none absolute bottom-10 -right-1.5 w-3 h-40 rounded-full bg-emerald-400/65 blur-md" />
-              <div className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 w-64 h-3 rounded-full bg-emerald-400/55 blur-md" />
+              <div className="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 w-52 h-3 rounded-full bg-[#EADFAF]/65 blur-md" />
+              <div className="pointer-events-none absolute top-10 -left-1.5 w-3 h-40 rounded-full bg-[#BCA774]/65 blur-md" />
+              <div className="pointer-events-none absolute bottom-10 -right-1.5 w-3 h-40 rounded-full bg-[#216B50]/75 blur-md" />
+              <div className="pointer-events-none absolute -bottom-1 left-1/2 -translate-x-1/2 w-64 h-3 rounded-full bg-[#255765]/70 blur-md" />
 
               <div
-                className="relative rounded-[22px] p-[1.5px] shadow-[0_0_55px_rgba(16,185,129,0.28),0_25px_60px_-15px_rgba(0,0,0,0.9)]"
+                className="relative rounded-[22px] p-[1.5px] shadow-[0_0_55px_rgba(33,107,80,0.28),0_25px_60px_-15px_rgba(8,25,33,0.9)]"
                 style={{
                   background:
-                    'linear-gradient(135deg, #fff1b8 0%, #dfb24d 24%, rgba(229,190,99,0.4) 48%, rgba(16,185,129,0.65) 74%, #6ee7b7 100%)',
+                    'linear-gradient(135deg, #EADFAF 0%, #BCA774 24%, rgba(155,139,94,0.45) 48%, rgba(33,107,80,0.75) 74%, #255765 100%)',
                 }}
               >
-                <div className="relative rounded-[20.5px] px-6 py-7 sm:px-9 sm:py-8 bg-[#08241d]/82 backdrop-blur-xl overflow-hidden">
+                <div className="relative rounded-[20.5px] px-6 py-7 sm:px-9 sm:py-8 bg-[#081921]/80 backdrop-blur-xl overflow-hidden">
                   {/* Soft internal glossy reflections + blurred emerald/gold glow */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0"
                     style={{
                       background:
-                        'radial-gradient(360px circle at 50% 0%, rgba(255, 240, 178, 0.16), transparent 60%), radial-gradient(380px circle at 88% 70%, rgba(16, 185, 129, 0.24), transparent 60%), radial-gradient(320px circle at 12% 80%, rgba(229, 190, 99, 0.12), transparent 60%)',
+                        'radial-gradient(360px circle at 50% 0%, rgba(234, 223, 175, 0.16), transparent 60%), radial-gradient(380px circle at 88% 70%, rgba(33, 107, 80, 0.28), transparent 60%), radial-gradient(320px circle at 12% 80%, rgba(155, 139, 94, 0.14), transparent 60%)',
                     }}
                   />
 
@@ -629,9 +626,9 @@ export default function LandingPage() {
                   <svg width="0" height="0" className="absolute" aria-hidden="true">
                     <defs>
                       <linearGradient id="goldIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#fff4c4" />
-                        <stop offset="50%" stopColor="#e8bf5a" />
-                        <stop offset="100%" stopColor="#b98624" />
+                        <stop offset="0%" stopColor="#EADFAF" />
+                        <stop offset="50%" stopColor="#BCA774" />
+                        <stop offset="100%" stopColor="#7D744C" />
                       </linearGradient>
                     </defs>
                   </svg>
@@ -766,24 +763,24 @@ export default function LandingPage() {
                           {[...Array(5)].map((_, idx) => (
                             <Star
                               key={idx}
-                              className="w-4 h-4 fill-[#eab949] text-[#eab949] drop-shadow-[0_0_6px_rgba(234,185,73,0.45)]"
+                              className="w-4 h-4 fill-[#F7BC22] text-[#F7BC22] drop-shadow-[0_0_6px_rgba(247,188,34,0.45)]"
                             />
                           ))}
                         </div>
                         <span className="font-mono-pro font-bold text-white text-base">4.9</span>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5 text-white/90">
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5 text-[#EFFCFA]/90">
                         <div className="flex items-center gap-2">
-                          <Clock className="w-4 h-4 text-[#eab949] shrink-0" strokeWidth={2} />
+                          <Clock className="w-4 h-4 text-[#EADFAF] shrink-0" strokeWidth={2} />
                           <span>Suporte Seg–Sáb · 8h–20h</span>
                         </div>
 
-                        <span className="hidden sm:block w-1 h-1 rounded-full bg-[#eab949]/60" />
+                        <span className="hidden sm:block w-1 h-1 rounded-full bg-[#BCA774]/60" />
 
                         <div className="flex items-center gap-2">
                           <ShieldCheck
-                            className="w-4 h-4 text-[#eab949] shrink-0"
+                            className="w-4 h-4 text-[#EADFAF] shrink-0"
                             strokeWidth={2}
                           />
                           <span>Dados criptografados</span>
@@ -805,15 +802,15 @@ export default function LandingPage() {
             >
               <defs>
                 <linearGradient id="goldArcStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#b08427" stopOpacity="0.25" />
-                  <stop offset="30%" stopColor="#e5be63" stopOpacity="0.85" />
-                  <stop offset="50%" stopColor="#fff4be" stopOpacity="1" />
-                  <stop offset="70%" stopColor="#e5be63" stopOpacity="0.85" />
-                  <stop offset="100%" stopColor="#b08427" stopOpacity="0.25" />
+                  <stop offset="0%" stopColor="#7D744C" stopOpacity="0.3" />
+                  <stop offset="30%" stopColor="#BCA774" stopOpacity="0.85" />
+                  <stop offset="50%" stopColor="#EADFAF" stopOpacity="1" />
+                  <stop offset="70%" stopColor="#BCA774" stopOpacity="0.85" />
+                  <stop offset="100%" stopColor="#7D744C" stopOpacity="0.3" />
                 </linearGradient>
                 <linearGradient id="belowArcFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#07313c" stopOpacity="0.85" />
-                  <stop offset="100%" stopColor="#040b16" stopOpacity="0.98" />
+                  <stop offset="0%" stopColor="#0D233B" stopOpacity="0.72" />
+                  <stop offset="100%" stopColor="#081921" stopOpacity="0.92" />
                 </linearGradient>
               </defs>
               <path
@@ -830,14 +827,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10">
+      <section className="relative z-10 bg-[#081921]/30">
         <div className="max-w-6xl mx-auto px-6 pt-12 pb-28 md:pt-16 md:pb-36">
           <Reveal className="max-w-2xl mb-16">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-teal-300 mb-4">Recursos</p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#EADFAF] mb-4">Recursos</p>
             <h2 className="font-display text-h1 font-semibold text-white">
               Tudo que você precisa,
               <br />
-              <span className="italic bg-gradient-to-r from-[#f8e196] via-[#e5be63] to-[#c99b38] bg-clip-text text-transparent">
+              <span className="italic bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
                 nada que atrapalhe.
               </span>
             </h2>
@@ -849,24 +846,26 @@ export default function LandingPage() {
                 <motion.div
                   whileHover={{ y: -6, scale: 1.01 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                  className="group relative h-full rounded-2xl p-8 bg-white/[0.03] border border-white/10 backdrop-blur-md overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.2)] hover:shadow-[0_2px_6px_rgba(0,0,0,0.3),0_16px_40px_rgba(0,0,0,0.3),0_0_40px_hsl(172_80%_50%_/_0.08)] hover:border-teal-300/30 transition-all duration-300"
+                  className="group relative h-full rounded-2xl p-8 bg-[#081921]/50 border border-[#BCA774]/20 backdrop-blur-md overflow-hidden shadow-[0_1px_3px_rgba(8,25,33,0.4),0_8px_24px_rgba(8,25,33,0.3)] hover:shadow-[0_2px_6px_rgba(8,25,33,0.4),0_16px_40px_rgba(8,25,33,0.4),0_0_40px_rgba(155,139,94,0.14)] hover:border-[#EADFAF]/45 transition-all duration-300"
                 >
-                  <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-teal-400 to-transparent opacity-0 group-hover:opacity-70 transition-opacity duration-300" />
+                  <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-[#EADFAF] to-transparent opacity-0 group-hover:opacity-75 transition-opacity duration-300" />
                   <div
                     className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                     style={{
                       background:
-                        'radial-gradient(400px circle at 50% 0%, hsl(172 80% 50% / 0.08), transparent 60%)',
+                        'radial-gradient(400px circle at 50% 0%, rgba(234, 223, 175, 0.09), transparent 60%)',
                     }}
                   />
                   <div className="relative">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-400/20 to-teal-600/10 border border-teal-400/20 flex items-center justify-center mb-6">
-                      <item.icon className="w-5 h-5 text-teal-300" strokeWidth={1.6} />
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#216B50]/50 to-[#0F2F29]/80 border border-[#BCA774]/30 flex items-center justify-center mb-6">
+                      <item.icon className="w-5 h-5 text-[#EADFAF]" strokeWidth={1.6} />
                     </div>
                     <h3 className="font-display text-h3 font-semibold text-white mb-2">
                       {item.title}
                     </h3>
-                    <p className="text-sm text-white/55 leading-relaxed font-light">{item.desc}</p>
+                    <p className="text-sm text-[#EFFCFA]/70 leading-relaxed font-light">
+                      {item.desc}
+                    </p>
                   </div>
                 </motion.div>
               </Reveal>
@@ -875,20 +874,20 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 border-t border-white/5">
+      <section className="relative z-10 border-t border-[#BCA774]/15 bg-[#081921]/25">
         <div className="max-w-5xl mx-auto px-6 py-28 md:py-36 grid md:grid-cols-2 gap-16 items-center">
           <Reveal>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-teal-300 mb-4">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#EADFAF] mb-4">
               Por que usar
             </p>
             <h2 className="font-display text-h1 font-semibold text-white">
               Pare de adivinhar.
               <br />
-              <span className="italic bg-gradient-to-r from-teal-300 to-purple-300 bg-clip-text text-transparent">
+              <span className="italic bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
                 Saiba quanto lucra.
               </span>
             </h2>
-            <p className="mt-6 text-white/55 leading-relaxed font-light">
+            <p className="mt-6 text-[#EFFCFA]/75 leading-relaxed font-light">
               Donos de pequenos negócios que usam o Meu Caixa Simples relatam mais clareza, menos
               estresse e decisões melhores logo na primeira semana.
             </p>
@@ -903,10 +902,10 @@ export default function LandingPage() {
                   className="flex items-start gap-3"
                 >
                   <CircleCheck
-                    className="w-5 h-5 text-teal-300 flex-shrink-0 mt-0.5"
+                    className="w-5 h-5 text-[#BCA774] flex-shrink-0 mt-0.5"
                     strokeWidth={1.8}
                   />
-                  <span className="text-white/80 font-light">{benefit}</span>
+                  <span className="text-[#EFFCFA]/90 font-light">{benefit}</span>
                 </motion.li>
               ))}
             </ul>
@@ -915,7 +914,7 @@ export default function LandingPage() {
                 <motion.button
                   whileHover={{ scale: 1.03, y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="group inline-flex items-center gap-2 px-7 py-4 rounded-xl bg-gradient-to-br from-teal-300 to-teal-500 text-black font-semibold text-sm tracking-wide shadow-[0_10px_40px_-10px_hsl(172_80%_50%_/_0.6)] cursor-pointer"
+                  className="btn-primario group inline-flex items-center gap-2 px-8 py-4 rounded-full font-semibold text-sm tracking-wide cursor-pointer"
                 >
                   Quero testar grátis
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -926,32 +925,32 @@ export default function LandingPage() {
 
           <ParallaxBox offset={40}>
             <Reveal delay={0.1}>
-              <div className="relative rounded-2xl p-10 bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 backdrop-blur-xl overflow-hidden">
+              <div className="relative rounded-2xl p-10 bg-gradient-to-br from-[#0F2F29]/85 via-[#081921]/85 to-[#0D233B]/85 border border-[#BCA774]/30 backdrop-blur-xl overflow-hidden shadow-[0_20px_50px_rgba(8,25,33,0.65)]">
                 <div
-                  className="absolute inset-0 opacity-50"
+                  className="absolute inset-0 opacity-60"
                   style={{
                     background:
-                      'radial-gradient(600px circle at 100% 0%, hsl(172 80% 50% / 0.15), transparent 60%)',
+                      'radial-gradient(600px circle at 100% 0%, rgba(234, 223, 175, 0.14), transparent 60%)',
                   }}
                 />
                 <div className="relative">
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-white/40">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#EADFAF]/70">
                     Lucro do mês
                   </p>
                   <p className="mt-4 font-mono-pro text-5xl md:text-6xl font-medium text-white tracking-tight">
                     R$ 18.430
                   </p>
-                  <p className="mt-2 text-sm text-teal-300 font-mono-pro flex items-center gap-1">
+                  <p className="mt-2 text-sm text-[#EADFAF] font-mono-pro flex items-center gap-1">
                     <TrendingUp className="w-3.5 h-3.5" /> +32% vs mês anterior
                   </p>
-                  <div className="mt-8 pt-8 border-t border-white/10 space-y-3">
+                  <div className="mt-8 pt-8 border-t border-[#BCA774]/20 space-y-3">
                     <div className="flex justify-between items-baseline">
-                      <span className="text-sm text-white/50">Vendas</span>
+                      <span className="text-sm text-[#EFFCFA]/65">Vendas</span>
                       <span className="font-mono-pro text-white">R$ 24.900</span>
                     </div>
                     <div className="flex justify-between items-baseline">
-                      <span className="text-sm text-white/50">Despesas</span>
-                      <span className="font-mono-pro text-white/60">R$ 6.470</span>
+                      <span className="text-sm text-[#EFFCFA]/65">Despesas</span>
+                      <span className="font-mono-pro text-[#EFFCFA]/75">R$ 6.470</span>
                     </div>
                   </div>
                 </div>
@@ -961,15 +960,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 border-t border-white/5">
+      <section className="relative z-10 border-t border-[#BCA774]/15">
         <div className="max-w-5xl mx-auto px-6 py-28 md:py-36">
           <Reveal className="mb-16 text-center">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-teal-300 mb-4">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#EADFAF] mb-4">
               Como funciona
             </p>
             <h2 className="font-display text-h1 font-semibold text-white">
               Comece em{' '}
-              <span className="italic bg-gradient-to-r from-teal-300 to-purple-300 bg-clip-text text-transparent">
+              <span className="italic bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
                 3 passos
               </span>
             </h2>
@@ -979,12 +978,14 @@ export default function LandingPage() {
             {STEPS.map((step, idx) => (
               <Reveal key={step.n} delay={idx * 0.1}>
                 <div className="relative">
-                  <p className="font-mono-pro text-teal-300 text-sm mb-4">{step.n}</p>
-                  <div className="h-px bg-gradient-to-r from-teal-400/60 via-white/10 to-transparent mb-6" />
+                  <p className="font-mono-pro text-[#EADFAF] text-sm mb-4">{step.n}</p>
+                  <div className="h-px bg-gradient-to-r from-[#BCA774]/70 via-[#255765]/50 to-transparent mb-6" />
                   <h3 className="font-display text-h3 font-semibold text-white mb-3">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-white/55 leading-relaxed font-light">{step.desc}</p>
+                  <p className="text-sm text-[#EFFCFA]/70 leading-relaxed font-light">
+                    {step.desc}
+                  </p>
                 </div>
               </Reveal>
             ))}
@@ -992,15 +993,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 border-t border-white/5">
+      <section className="relative z-10 border-t border-[#BCA774]/15 bg-[#081921]/25">
         <div className="max-w-6xl mx-auto px-6 py-28 md:py-36">
           <Reveal className="mb-16 text-center">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-teal-300 mb-4">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#EADFAF] mb-4">
               Depoimentos
             </p>
             <h2 className="font-display text-h1 font-semibold text-white">
               Quem usa,{' '}
-              <span className="italic bg-gradient-to-r from-teal-300 to-purple-300 bg-clip-text text-transparent">
+              <span className="italic bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
                 recomenda.
               </span>
             </h2>
@@ -1012,20 +1013,20 @@ export default function LandingPage() {
                 <motion.div
                   whileHover={{ y: -6 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                  className="group h-full rounded-2xl p-8 bg-white/[0.03] border border-white/10 backdrop-blur-md relative overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.3),0_8px_24px_rgba(0,0,0,0.2)] hover:shadow-[0_2px_6px_rgba(0,0,0,0.3),0_16px_40px_rgba(0,0,0,0.3),0_0_40px_hsl(172_80%_50%_/_0.08)] hover:border-teal-300/30 transition-all duration-300"
+                  className="group h-full rounded-2xl p-8 bg-[#081921]/50 border border-[#BCA774]/20 backdrop-blur-md relative overflow-hidden shadow-[0_1px_3px_rgba(8,25,33,0.4),0_8px_24px_rgba(8,25,33,0.3)] hover:shadow-[0_2px_6px_rgba(8,25,33,0.4),0_16px_40px_rgba(8,25,33,0.4),0_0_40px_rgba(155,139,94,0.14)] hover:border-[#EADFAF]/45 transition-all duration-300"
                 >
-                  <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-teal-400 to-transparent opacity-0 group-hover:opacity-60 transition-opacity duration-300" />
+                  <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-[#EADFAF] to-transparent opacity-0 group-hover:opacity-65 transition-opacity duration-300" />
                   <div className="flex gap-0.5 mb-6">
                     {[...Array(5)].map((_, sIdx) => (
-                      <Star key={sIdx} className="w-4 h-4 fill-teal-300 text-teal-300" />
+                      <Star key={sIdx} className="w-4 h-4 fill-[#F7BC22] text-[#F7BC22]" />
                     ))}
                   </div>
-                  <p className="font-display text-h3 text-white/90 leading-snug">
+                  <p className="font-display text-h3 text-white/95 leading-snug">
                     &ldquo;{item.text}&rdquo;
                   </p>
-                  <div className="mt-8 pt-6 border-t border-white/10">
+                  <div className="mt-8 pt-6 border-t border-[#BCA774]/20">
                     <p className="font-semibold text-sm text-white">{item.name}</p>
-                    <p className="text-xs text-white/40 mt-0.5">{item.role}</p>
+                    <p className="text-xs text-[#EADFAF]/70 mt-0.5">{item.role}</p>
                   </div>
                 </motion.div>
               </Reveal>
@@ -1034,19 +1035,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="relative z-10 border-t border-white/5">
+      <section className="relative z-10 border-t border-[#BCA774]/15">
         <div className="max-w-3xl mx-auto px-6 py-28 md:py-36 text-center">
           <Reveal>
             <h2 className="font-display text-h1 font-semibold text-white">
               Comece hoje.
               <br />
-              <span className="italic bg-gradient-to-r from-teal-300 to-purple-300 bg-clip-text text-transparent">
+              <span className="italic bg-gradient-to-r from-[#EADFAF] via-[#BCA774] to-[#9B8B5E] bg-clip-text text-transparent">
                 Veja resultado amanhã.
               </span>
             </h2>
-            <p className="mt-6 text-white/55 font-light">
-              <span className="font-mono-pro text-white">7 dias grátis.</span> Sem cartão. Cancele
-              quando quiser.
+            <p className="mt-6 text-[#EFFCFA]/75 font-light">
+              <span className="font-mono-pro text-[#EADFAF]">7 dias grátis.</span> Sem cartão.
+              Cancele quando quiser.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
@@ -1058,7 +1059,7 @@ export default function LandingPage() {
                 <motion.button
                   whileHover={{ scale: 1.03, y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-br from-teal-300 to-teal-500 text-black font-semibold text-sm tracking-wide shadow-[0_10px_40px_-10px_hsl(172_80%_50%_/_0.6)] cursor-pointer"
+                  className="btn-primario group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full font-semibold text-sm tracking-wide cursor-pointer"
                 >
                   Criar conta grátis
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -1073,7 +1074,7 @@ export default function LandingPage() {
                 <motion.button
                   whileHover={{ scale: 1.03, y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-white/5 border border-white/15 backdrop-blur-md text-white font-semibold text-sm tracking-wide hover:bg-white/10 cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-full bg-[#081921]/40 border border-[#BCA774]/45 backdrop-blur-md text-[#EFFCFA] font-semibold text-sm tracking-wide hover:border-[#EADFAF] hover:bg-[#0F2F29]/60 cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
                   Falar com suporte
@@ -1084,22 +1085,22 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="relative z-10 border-t border-white/5">
+      <footer className="relative z-10 border-t border-[#BCA774]/15 bg-[#081921]/60">
         <div className="max-w-6xl mx-auto px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center">
-              <Wallet className="w-4 h-4 text-black" />
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#216B50] to-[#0F2F29] border border-[#BCA774]/40 flex items-center justify-center">
+              <Wallet className="w-4 h-4 text-[#EADFAF]" />
             </div>
             <span className="font-display font-semibold text-white">Meu Caixa Simples</span>
           </div>
-          <div className="text-center sm:text-right text-xs text-white/60 space-y-1">
+          <div className="text-center sm:text-right text-xs text-[#EFFCFA]/70 space-y-1">
             <p>Criado por BiositesAi com ♥️</p>
             <p>
               <a
                 href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono-pro text-teal-300 hover:text-teal-200 transition-colors"
+                className="font-mono-pro text-[#EADFAF] hover:text-white transition-colors"
               >
                 67993174612
               </a>

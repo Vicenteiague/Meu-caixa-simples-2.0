@@ -3,6 +3,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Calendar as CalendarIcon,
+  DollarSign,
   Flame,
   Package,
   Target,
@@ -456,6 +457,23 @@ export function ReportsTab({
               </p>
             </Card>
           </div>
+
+          <Card className="p-4 border-primary/30">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-muted-foreground font-medium mb-1">Faturamento</p>
+                <p className="text-2xl font-bold text-primary tabular-nums">
+                  {formatBRL(summary.totalIncome)}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Vendas cheias, sem desconto de compras e gastos
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shrink-0">
+                <DollarSign className="w-5 h-5 text-primary" />
+              </div>
+            </div>
+          </Card>
 
           {(productReport.totalTx > 0 || products.length > 0) && period !== 'custom' && (
             <ProductsBreakdown

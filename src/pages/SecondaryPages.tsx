@@ -34,39 +34,39 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-10">
-      <Card className="w-full max-w-md shadow-card">
+    <div className="min-h-screen site-luxury-bg flex items-center justify-center px-4 py-10">
+      <Card className="w-full max-w-md bg-[#081921]/80 border border-[#BCA774]/35 text-white backdrop-blur-xl shadow-[0_24px_60px_rgba(8,25,33,0.7)]">
         <CardContent className="p-6">
-          <h1 className="text-2xl font-bold mb-2">Criar nova senha</h1>
-          <p className="text-muted-foreground mb-6 text-sm">
+          <h1 className="text-2xl font-display font-bold mb-2 text-white">Criar nova senha</h1>
+          <p className="text-[#EFFCFA]/75 mb-6 text-sm">
             Digite a nova senha da sua conta.
           </p>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
               <Input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Nova senha"
-                className="h-12 pl-12"
+                className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
                 autoComplete="new-password"
               />
             </div>
             <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
               <Input
                 type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 placeholder="Confirmar nova senha"
-                className="h-12 pl-12"
+                className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
                 autoComplete="new-password"
               />
             </div>
             <Button
               type="submit"
-              className="w-full h-12 text-base font-bold shadow-button"
+              className="btn-primario w-full h-12 rounded-full text-base font-bold"
               disabled={loading}
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Salvar nova senha'}
@@ -75,7 +75,7 @@ export function ResetPasswordPage() {
           <button
             type="button"
             onClick={() => navigate('/auth')}
-            className="mt-6 w-full text-center text-primary font-semibold hover:underline cursor-pointer"
+            className="mt-6 w-full text-center text-[#EADFAF] font-semibold hover:underline cursor-pointer"
           >
             Voltar para o login
           </button>
@@ -97,20 +97,20 @@ export function AuthCallbackPage() {
   }, [user, navigate]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
-      <Loader2 className="w-6 h-6 animate-spin text-primary" />
-      <p className="text-sm text-muted-foreground">Entrando...</p>
+    <div className="min-h-screen site-luxury-bg flex flex-col items-center justify-center gap-3">
+      <Loader2 className="w-6 h-6 animate-spin text-[#EADFAF]" />
+      <p className="text-sm text-[#EFFCFA]/80">Entrando...</p>
     </div>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
+    <div className="flex min-h-screen items-center justify-center site-luxury-bg">
       <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <a href="/" className="text-primary underline hover:text-primary/90">
+        <h1 className="mb-4 text-4xl font-display font-bold text-[#EADFAF]">404</h1>
+        <p className="mb-4 text-xl text-[#EFFCFA]/80">Oops! Page not found</p>
+        <a href="/" className="text-[#EADFAF] underline hover:text-white">
           Return to Home
         </a>
       </div>
