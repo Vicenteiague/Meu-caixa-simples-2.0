@@ -98,8 +98,12 @@ export function TransactionModal({
 
   const filteredProducts = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
-    if (!query) return products;
-    return products.filter((p) => p.name.toLowerCase().includes(query));
+    const list = query
+      ? products.filter((p) => p.name.toLowerCase().includes(query))
+      : products;
+    return [...list].sort((a, b) =>
+      a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+    );
   }, [products, productSearch]);
 
   if (!isOpen) return null;

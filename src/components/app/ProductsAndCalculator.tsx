@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Calculator, DollarSign, Minus, Package, Percent, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
@@ -15,20 +15,29 @@ export function ProductsTab({ onOpenCalculator }: { onOpenCalculator?: () => voi
   const [cost, setCost] = useState('');
   const [price, setPrice] = useState('');
 
+  const sortedProducts = useMemo(
+    () =>
+      [...products].sort((a, b) =>
+        a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+      ),
+    [products]
+  );
+
   const handleAdd = () => {
     if (!name.trim()) {
       toast.error('Informe o nome do produto');
       return;
     }
-    setProducts([
+    const next = [
+      ...products,
       {
         id: crypto.randomUUID(),
         name: name.trim(),
         cost: parseNumberBR(cost),
         price: parseNumberBR(price),
       },
-      ...products,
-    ]);
+    ].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+    setProducts(next);
     setName('');
     setCost('');
     setPrice('');
@@ -76,14 +85,14 @@ export function ProductsTab({ onOpenCalculator }: { onOpenCalculator?: () => voi
         </Button>
       )}
 
-      {products.length === 0 ? (
+      {sortedProducts.length === 0 ? (
         <div className="text-center text-muted-foreground py-10">
           <Package className="w-10 h-10 mx-auto mb-2 opacity-50" />
           Nenhum produto cadastrado
         </div>
       ) : (
         <div className="space-y-2">
-          {products.map((prod) => {
+          {sortedProducts.map((prod) => {
             const profit = prod.price - prod.cost;
             const margin = prod.price > 0 ? (profit / prod.price) * 100 : 0;
             return (
