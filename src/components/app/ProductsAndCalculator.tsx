@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calculator, DollarSign, Package, Percent, Plus, Trash2 } from 'lucide-react';
+import { Calculator, DollarSign, Minus, Package, Percent, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { cn, formatBRL, formatPercent } from '../../lib/utils';
@@ -127,14 +127,20 @@ interface CostRow {
   value: number;
 }
 
+const SUGGESTED_MARGINS = [30, 40, 50, 60] as const;
+
 export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
   const [name, setName] = useState('');
   const [costs, setCosts] = useState<CostRow[]>([{ id: '1', description: '', value: 0 }]);
+  const [units, setUnits] = useState(1);
   const [sellPrice, setSellPrice] = useState('');
 
+  const safeUnits = units > 0 ? units : 1;
   const totalCost = costs.reduce((acc, item) => acc + item.value, 0);
-  const profit = (parseFloat(sellPrice) || 0) - totalCost;
-  const margin = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+  const unitCost = totalCost / safeUnits;
+  const sellPriceNum = parseFloat(sellPrice) || 0;
+  const profit = sellPriceNum - unitCost;
+  const margin = sellPriceNum > 0 ? (profit / sellPriceNum) * 100 : 0;
 
   const addCostRow = () => {
     setCosts((prev) => [...prev, { id: crypto.randomUUID(), description: '', value: 0 }]);
@@ -158,6 +164,11 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
     setCosts((prev) => prev.filter((row) => row.id !== id));
   };
 
+  const handleUnitsInput = (raw: string) => {
+    const parsed = parseInt(raw.replace(/\D/g, ''), 10);
+    setUnits(parsed > 0 ? parsed : 1);
+  };
+
   const handleSellPriceChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '');
     if (digits === '') {
@@ -167,9 +178,16 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
     setSellPrice((parseInt(digits, 10) / 100).toFixed(2));
   };
 
+  const applySuggestedPrice = (targetMarginPct: number) => {
+    if (unitCost <= 0) return;
+    const suggested = unitCost / (1 - targetMarginPct / 100);
+    setSellPrice(suggested.toFixed(2));
+  };
+
   const clearAll = () => {
     setName('');
     setCosts([{ id: '1', description: '', value: 0 }]);
+    setUnits(1);
     setSellPrice('');
   };
 
@@ -188,7 +206,7 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ex: Coxinha, Corte de cabelo"
+            placeholder="Ex: Coxinha, Bolo no pote, Corte de cabelo"
             className="h-12"
           />
         </CardContent>
@@ -218,10 +236,10 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
                   <Input
                     type="text"
                     inputMode="numeric"
-                    value={row.value > 0 ? row.value.toFixed(2) : ''}
+                    value={row.value > 0 ? row.value.toFixed(2).replace('.', ',') : ''}
                     onChange={(e) => updateCostRow(row.id, 'value', e.target.value)}
                     placeholder="0,00"
-                    className="h-11 pl-10"
+                    className="h-11 pl-10 tabular-nums"
                   />
                 </div>
               </div>
@@ -230,7 +248,8 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
                 size="icon"
                 onClick={() => removeCostRow(row.id)}
                 disabled={costs.length === 1}
-                className="text-muted-foreground hover:text-destructive"
+                className="text-muted-foreground hover:text-destructive shrink-0"
+                aria-label="Remover custo"
               >
                 <Trash2 className="w-5 h-5" />
               </Button>
@@ -242,13 +261,110 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
             <span>Adicionar custo</span>
           </Button>
 
-          <div className="pt-3 border-t border-border">
+          <div className="pt-3 border-t border-border space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-muted-foreground">Total de Custos:</span>
+              <span className="font-semibold text-muted-foreground">Custo Total:</span>
               <span className="text-xl font-bold text-foreground tabular-nums">
                 {formatBRL(totalCost)}
               </span>
             </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-muted-foreground">Rendimento (unidades)</p>
+                <p className="text-xs text-muted-foreground">Quantas unidades esses custos rendem</p>
+              </div>
+              <div className="flex items-center border-2 border-input bg-background rounded-xl h-11 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setUnits((u) => (u > 1 ? u - 1 : 1))}
+                  className="w-9 h-full flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Diminuir unidades"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={units}
+                  onChange={(e) => handleUnitsInput(e.target.value)}
+                  className="w-12 text-center font-bold text-sm bg-transparent outline-none tabular-nums"
+                  aria-label="Quantidade de unidades"
+                />
+                <button
+                  type="button"
+                  onClick={() => setUnits((u) => u + 1)}
+                  className="w-9 h-full flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label="Aumentar unidades"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-primary/30 bg-accent/40">
+        <CardContent className="p-4 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Custo por unidade
+              </p>
+              <p className="text-3xl font-extrabold text-foreground tabular-nums">
+                {formatBRL(unitCost)}
+              </p>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-card border border-border flex items-center justify-center shrink-0">
+              <Package className="w-5 h-5 text-primary" />
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-border/70">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground mb-2.5">
+              <Sparkles className="w-4 h-4 text-primary" />
+              <span>Sugestão de Preço de Venda</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {SUGGESTED_MARGINS.map((pct) => {
+                const suggested = unitCost > 0 ? unitCost / (1 - pct / 100) : 0;
+                const isRecommended = pct === 50;
+                const isSelected =
+                  unitCost > 0 && sellPrice !== '' && Math.abs(sellPriceNum - suggested) < 0.01;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => applySuggestedPrice(pct)}
+                    disabled={unitCost <= 0}
+                    className={cn(
+                      'rounded-xl border-2 p-3 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+                      isSelected
+                        ? 'border-success bg-success-light'
+                        : isRecommended
+                          ? 'border-primary/50 bg-card hover:border-primary'
+                          : 'border-border bg-card hover:border-primary/40'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        Margem {formatPercent(pct)}
+                      </span>
+                      {isRecommended && (
+                        <span className="text-[10px] font-bold text-primary">Ideal</span>
+                      )}
+                    </div>
+                    <p className="text-lg font-bold text-foreground tabular-nums mt-0.5">
+                      {formatBRL(suggested)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Toque em uma sugestão para preencher o campo abaixo automaticamente.
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -257,7 +373,7 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
         <CardContent className="p-4">
           <label className="block text-sm font-semibold text-muted-foreground mb-2">
             <span className="text-xl mr-2">💰</span>
-            Preço de Venda
+            Preço de Venda (por unidade)
           </label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-muted-foreground">
@@ -266,10 +382,10 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
             <Input
               type="text"
               inputMode="numeric"
-              value={sellPrice}
+              value={sellPrice ? sellPrice.replace('.', ',') : ''}
               onChange={(e) => handleSellPriceChange(e.target.value)}
               placeholder="0,00"
-              className="h-14 pl-14 text-2xl font-bold"
+              className="h-14 pl-14 text-2xl font-bold tabular-nums"
             />
           </div>
         </CardContent>
@@ -278,67 +394,85 @@ export function ProfitCalculatorTab({ onBack }: { onBack?: () => void }) {
       <Card
         className={cn(
           'overflow-hidden transition-all',
-          profit > 0 ? 'border-success' : profit < 0 ? 'border-destructive' : ''
+          sellPriceNum > 0
+            ? profit > 0
+              ? 'border-success'
+              : profit < 0
+                ? 'border-destructive'
+                : ''
+            : ''
         )}
       >
         <div
           className={cn(
             'p-4',
-            profit > 0 ? 'bg-success-light' : profit < 0 ? 'bg-destructive-light' : 'bg-muted'
+            sellPriceNum > 0
+              ? profit > 0
+                ? 'bg-success-light'
+                : profit < 0
+                  ? 'bg-destructive-light'
+                  : 'bg-muted'
+              : 'bg-muted'
           )}
         >
           <div className="text-center mb-4">
-            <p className="text-sm font-semibold text-muted-foreground mb-1">Lucro</p>
+            <p className="text-sm font-semibold text-muted-foreground mb-1">Lucro por unidade</p>
             <p
               className={cn(
                 'text-4xl font-extrabold tabular-nums',
-                profit > 0
-                  ? 'text-success'
-                  : profit < 0
-                    ? 'text-destructive'
-                    : 'text-muted-foreground'
+                sellPriceNum > 0
+                  ? profit > 0
+                    ? 'text-success'
+                    : profit < 0
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                  : 'text-muted-foreground'
               )}
             >
-              {formatBRL(profit)}
+              {sellPriceNum > 0 ? formatBRL(profit) : formatBRL(0)}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-card rounded-xl p-3 text-center">
               <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
                 <DollarSign className="w-4 h-4" />
-                <span className="text-xs font-medium">Em reais</span>
+                <span className="text-xs font-medium">Lucro em R$</span>
               </div>
               <p
                 className={cn(
                   'text-xl font-bold tabular-nums',
-                  profit > 0
-                    ? 'text-success'
-                    : profit < 0
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
+                  sellPriceNum > 0
+                    ? profit > 0
+                      ? 'text-success'
+                      : profit < 0
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                    : 'text-muted-foreground'
                 )}
               >
-                {profit >= 0 ? '+' : ''}
-                {formatBRL(profit)}
+                {sellPriceNum > 0 ? (profit > 0 ? '+' : '') + formatBRL(profit) : formatBRL(0)}
               </p>
             </div>
             <div className="bg-card rounded-xl p-3 text-center">
               <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
                 <Percent className="w-4 h-4" />
-                <span className="text-xs font-medium">Margem</span>
+                <span className="text-xs font-medium">Lucro em %</span>
               </div>
               <p
                 className={cn(
                   'text-xl font-bold tabular-nums',
-                  margin > 0
-                    ? 'text-success'
-                    : margin < 0
-                      ? 'text-destructive'
-                      : 'text-muted-foreground'
+                  sellPriceNum > 0
+                    ? margin > 0
+                      ? 'text-success'
+                      : margin < 0
+                        ? 'text-destructive'
+                        : 'text-muted-foreground'
+                    : 'text-muted-foreground'
                 )}
               >
-                {margin > 0 ? '+' : ''}
-                {formatPercent(margin)}
+                {sellPriceNum > 0
+                  ? `${margin > 0 ? '+' : ''}${formatPercent(margin)}`
+                  : formatPercent(0)}
               </p>
             </div>
           </div>

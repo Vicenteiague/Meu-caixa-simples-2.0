@@ -22,7 +22,7 @@ import type { AppTab, Transaction, TransactionType } from '../types/finance';
 const TAB_TITLES: Record<AppTab, string> = {
   home: 'Início',
   products: 'Produtos',
-  calculator: 'Calculadora de Lucro',
+  calculator: 'Calculadora de Preço',
   reports: 'Relatórios',
   history: 'Histórico',
   settings: 'Configurações',
@@ -104,7 +104,7 @@ export default function DashboardPage() {
       case 'products':
         return <ProductsTab onOpenCalculator={() => setActiveTab('calculator')} />;
       case 'calculator':
-        return <ProfitCalculatorTab onBack={() => setActiveTab('products')} />;
+        return <ProfitCalculatorTab />;
       case 'reports':
         return (
           <ReportsTab
@@ -134,7 +134,7 @@ export default function DashboardPage() {
     }
   };
 
-  const navTab: AppTab = activeTab === 'calculator' ? 'products' : activeTab;
+  const navTab: AppTab = activeTab;
 
   return (
     <div className="min-h-screen bg-background pb-20">

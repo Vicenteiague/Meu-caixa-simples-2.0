@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  Calculator,
   ChevronRight,
   Clock,
   Cloud,
@@ -33,6 +34,7 @@ import { Button, Card } from '../ui/primitives';
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
   { id: 'home', label: 'Início', icon: <Home /> },
   { id: 'products', label: 'Produtos', icon: <Package /> },
+  { id: 'calculator', label: 'Preço', icon: <Calculator /> },
   { id: 'reports', label: 'Relatórios', icon: <PieChart /> },
   { id: 'history', label: 'Histórico', icon: <History /> },
   { id: 'settings', label: 'Ajustes', icon: <Settings /> },
