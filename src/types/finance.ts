@@ -40,7 +40,6 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type AppTab =
   | 'home'
-  | 'pix'
   | 'products'
   | 'calculator'
   | 'reports'

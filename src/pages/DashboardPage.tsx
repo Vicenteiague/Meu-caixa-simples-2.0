@@ -10,7 +10,6 @@ import {
   TrialBanner,
 } from '../components/app/AppChrome';
 import { HistoryTab, SettingsTab } from '../components/app/HistoryAndSettings';
-import { PixTab } from '../components/app/PixSection';
 import { ProductsTab, ProfitCalculatorTab } from '../components/app/ProductsAndCalculator';
 import { ReportsTab } from '../components/app/ReportsTab';
 import { TransactionModal } from '../components/app/TransactionModal';
@@ -22,7 +21,6 @@ import type { AppTab, Transaction, TransactionType } from '../types/finance';
 
 const TAB_TITLES: Record<AppTab, string> = {
   home: 'Início',
-  pix: 'Pix',
   products: 'Produtos',
   calculator: 'Calculadora de Lucro',
   reports: 'Relatórios',
@@ -103,8 +101,6 @@ export default function DashboardPage() {
             />
           </div>
         );
-      case 'pix':
-        return <PixTab onAddPixTransaction={handleAddTransaction} />;
       case 'products':
         return <ProductsTab onOpenCalculator={() => setActiveTab('calculator')} />;
       case 'calculator':

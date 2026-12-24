@@ -13,7 +13,6 @@ import {
   Package,
   PieChart,
   Plus,
-  QrCode,
   RefreshCw,
   Settings,
   Smartphone,
@@ -33,7 +32,6 @@ import { Button, Card } from '../ui/primitives';
 
 const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: React.ReactNode }> = [
   { id: 'home', label: 'Início', icon: <Home /> },
-  { id: 'pix', label: 'Pix', icon: <QrCode /> },
   { id: 'products', label: 'Produtos', icon: <Package /> },
   { id: 'reports', label: 'Relatórios', icon: <PieChart /> },
   { id: 'history', label: 'Histórico', icon: <History /> },
