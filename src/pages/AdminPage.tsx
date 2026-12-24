@@ -476,7 +476,9 @@ export default function AdminPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#EADFAF]">
-                  {isSuperAdmin ? 'Administrador Principal' : 'Administrador Delegado'}
+                  {isSuperAdmin
+                    ? 'Administrador Principal • Vitalício'
+                    : 'Administrador Delegado • Vitalício'}
                 </p>
                 <p className="font-bold text-lg text-white truncate">{user.name}</p>
                 <p className="text-sm text-[#EFFCFA]/75 truncate">{user.email}</p>
@@ -585,12 +587,15 @@ export default function AdminPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-bold text-white truncate">Superadmin Principal</p>
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F7BC22]/20 text-[#EADFAF] border border-[#F7BC22]/45">
+                      Vitalício
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#216B50]/45 text-emerald-200 border border-[#216B50]">
                       Protegido
                     </span>
                   </div>
                   <p className="text-sm text-[#EFFCFA]/80 truncate">{SUPERADMIN_EMAIL}</p>
                   <p className="text-xs text-[#EADFAF]/80 mt-0.5">
-                    Controle total sobre administradores e usuários
+                    Login vitalício permanente • Adiciona, desativa e remove admins quando quiser
                   </p>
                 </div>
               </CardContent>
@@ -645,8 +650,13 @@ export default function AdminPage() {
                                   : 'bg-red-500/15 text-red-200 border-red-400/35'
                               )}
                             >
-                              {member.active ? 'Ativo' : 'Inativo'}
+                              {member.active ? 'Ativo' : 'Revogado'}
                             </span>
+                            {member.active && (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F7BC22]/20 text-[#EADFAF] border border-[#F7BC22]/45">
+                                Vitalício
+                              </span>
+                            )}
                           </div>
                           <p className="text-sm text-[#EFFCFA]/80 truncate">{member.email}</p>
                           <div className="flex items-center gap-2 flex-wrap mt-2">
@@ -729,55 +739,73 @@ export default function AdminPage() {
                 <p className="font-semibold text-white">Nenhum usuário encontrado</p>
               </Card>
             ) : (
-              filteredUsers.map((u) => (
-                <Card
-                  key={u.uid}
-                  className="bg-[#081921]/80 border border-[#BCA774]/30 text-white"
-                >
-                  <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[#0F2F29] border border-[#BCA774]/35 flex items-center justify-center font-bold text-[#EADFAF] shrink-0">
-                        {u.name.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-bold text-white truncate">{u.name}</p>
-                          <span
-                            className={cn(
-                              'text-[11px] font-semibold px-2 py-0.5 rounded-full border',
-                              STATUS_CLASSES[u.subscriptionStatus]
-                            )}
-                          >
-                            {STATUS_LABELS[u.subscriptionStatus]}
-                          </span>
-                        </div>
-                        <p className="text-sm text-[#EFFCFA]/75 truncate">{u.email}</p>
-                      </div>
-                    </div>
+              filteredUsers.map((u) => {
+                const emailLower = u.email.trim().toLowerCase();
+                const isUserSuper = emailLower === SUPERADMIN_EMAIL;
+                const isUserAdmin =
+                  isUserSuper ||
+                  admins.some((a) => a.active && a.email.trim().toLowerCase() === emailLower);
 
-                    {canManageSubscriptions && u.subscriptionStatus !== 'none' && (
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {(['trial', 'active', 'expired'] as const).map((status) => (
-                          <button
-                            key={status}
-                            type="button"
-                            disabled={updatingSubUid === u.uid || u.subscriptionStatus === status}
-                            onClick={() => void handleChangeSubscription(u, status)}
-                            className={cn(
-                              'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer disabled:opacity-60',
-                              u.subscriptionStatus === status
-                                ? 'bg-[#216B50] border-[#BCA774]/60 text-white'
-                                : 'bg-[#0D233B]/80 border-[#255765] text-[#EFFCFA]/75 hover:text-white'
+                return (
+                  <Card
+                    key={u.uid}
+                    className="bg-[#081921]/80 border border-[#BCA774]/30 text-white"
+                  >
+                    <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#0F2F29] border border-[#BCA774]/35 flex items-center justify-center font-bold text-[#EADFAF] shrink-0">
+                          {u.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-bold text-white truncate">{u.name}</p>
+                            {isUserAdmin ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F7BC22]/20 text-[#EADFAF] border border-[#F7BC22]/45">
+                                {isUserSuper ? 'Superadmin • Vitalício' : 'Admin • Vitalício'}
+                              </span>
+                            ) : (
+                              <span
+                                className={cn(
+                                  'text-[11px] font-semibold px-2 py-0.5 rounded-full border',
+                                  STATUS_CLASSES[u.subscriptionStatus]
+                                )}
+                              >
+                                {STATUS_LABELS[u.subscriptionStatus]}
+                              </span>
                             )}
-                          >
-                            {STATUS_LABELS[status]}
-                          </button>
-                        ))}
+                          </div>
+                          <p className="text-sm text-[#EFFCFA]/75 truncate">{u.email}</p>
+                        </div>
                       </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))
+
+                      {!isUserAdmin &&
+                        canManageSubscriptions &&
+                        u.subscriptionStatus !== 'none' && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {(['trial', 'active', 'expired'] as const).map((status) => (
+                              <button
+                                key={status}
+                                type="button"
+                                disabled={
+                                  updatingSubUid === u.uid || u.subscriptionStatus === status
+                                }
+                                onClick={() => void handleChangeSubscription(u, status)}
+                                className={cn(
+                                  'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer disabled:opacity-60',
+                                  u.subscriptionStatus === status
+                                    ? 'bg-[#216B50] border-[#BCA774]/60 text-white'
+                                    : 'bg-[#0D233B]/80 border-[#255765] text-[#EFFCFA]/75 hover:text-white'
+                                )}
+                              >
+                                {STATUS_LABELS[status]}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                    </CardContent>
+                  </Card>
+                );
+              })
             )}
           </div>
         )}

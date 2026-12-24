@@ -33,7 +33,7 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [modalType, setModalType] = useState<TransactionType | null>(null);
 
-  const { user, subscription, isReadOnly, daysRemaining, isSyncing } = useAuth();
+  const { user, subscription, isReadOnly, daysRemaining, isSyncing, isLifetime } = useAuth();
   const { isOnline } = useOnlineStatus();
   const {
     transactions,
@@ -145,7 +145,7 @@ export default function DashboardPage() {
         pendingCount={pendingSync}
         businessName={settings.businessName}
       />
-      {!!user && (
+      {!!user && !isLifetime && (
         <TrialBanner
           daysRemaining={daysRemaining}
           isReadOnly={isReadOnly}
@@ -166,7 +166,7 @@ export default function DashboardPage() {
         onClose={() => setModalType(null)}
         onSubmit={handleAddTransaction}
       />
-      {isReadOnly && activeTab !== 'settings' && <ExpiredOverlay />}
+      {isReadOnly && !isLifetime && activeTab !== 'settings' && <ExpiredOverlay />}
     </div>
   );
 }

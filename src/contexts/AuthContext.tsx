@@ -71,6 +71,7 @@ interface AuthContextValue {
   role: UserRole;
   isSuperAdmin: boolean;
   isAdmin: boolean;
+  isLifetime: boolean;
   adminMember: AdminMember | null;
 }
 
@@ -631,9 +632,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user]);
 
+  const isSuperAdmin =
+    !!user &&
+    user.provider === 'firebase' &&
+    user.email.trim().toLowerCase() === SUPERADMIN_EMAIL &&
+    auth.currentUser?.emailVerified === true;
+  const isAdmin = isSuperAdmin || (!!adminMember && adminMember.active);
+  const isLifetime = isSuperAdmin || isAdmin;
+  const role: UserRole = isSuperAdmin ? 'superadmin' : isAdmin ? 'admin' : 'user';
+
   let isReadOnly = false;
   let daysRemaining: number | null = null;
-  if (subscription) {
+  let effectiveSubscription: Subscription | null = subscription;
+
+  if (isLifetime && user) {
+    isReadOnly = false;
+    daysRemaining = null;
+    effectiveSubscription = subscription
+      ? { ...subscription, status: 'active' }
+      : {
+          id: `${user.id}-lifetime`,
+          user_id: user.id,
+          status: 'active',
+          trial_started_at: new Date().toISOString(),
+          trial_days: 0,
+        };
+  } else if (subscription) {
     if (subscription.status === 'active') {
       isReadOnly = false;
       daysRemaining = null;
@@ -654,14 +678,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const isSuperAdmin =
-    !!user &&
-    user.provider === 'firebase' &&
-    user.email.trim().toLowerCase() === SUPERADMIN_EMAIL &&
-    auth.currentUser?.emailVerified === true;
-  const isAdmin = isSuperAdmin || (!!adminMember && adminMember.active);
-  const role: UserRole = isSuperAdmin ? 'superadmin' : isAdmin ? 'admin' : 'user';
-
   return (
     <AuthContext.Provider
       value={{
@@ -673,7 +689,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resetPasswordForEmail,
         updatePassword,
         signOut,
-        subscription,
+        subscription: effectiveSubscription,
         isReadOnly,
         daysRemaining,
         uploadLocalTransactions,
@@ -683,6 +699,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         isSuperAdmin,
         isAdmin,
+        isLifetime,
         adminMember,
       }}
     >

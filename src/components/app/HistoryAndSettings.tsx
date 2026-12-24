@@ -327,8 +327,8 @@ export function SettingsTab({
                 </h3>
                 <p className="text-xs text-[#EFFCFA]/80 truncate">
                   {isSuperAdmin
-                    ? 'Gerenciar administradores e usuários'
-                    : 'Gerenciar usuários autorizados'}
+                    ? 'Acesso vitalício • Gerenciar admins e usuários'
+                    : 'Acesso vitalício • Painel de administrador'}
                 </p>
               </div>
             </div>
