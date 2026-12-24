@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Search,
   Shield,
-  Smartphone,
   Store,
   Sun,
   Target,
@@ -31,6 +30,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { CATEGORY_LABELS, cn, formatBRL } from '../../lib/utils';
 import type { BusinessSettings, BusinessType, ThemeMode, Transaction } from '../../types/finance';
 import { Button, Card, CardContent, ConfirmDialog, Input, Switch } from '../ui/primitives';
+import { PWAInstallSettingsCard } from './PWAInstallPrompt';
 
 export function HistoryTab({
   transactions,
@@ -448,29 +448,7 @@ export function SettingsTab({
         </CardContent>
       </Card>
 
-      <Card className="border-primary/30 bg-primary/5">
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center">
-              <Smartphone className="w-5 h-5 text-primary" />
-            </div>
-            <div>
-              <h3 className="font-bold">Instalar App</h3>
-              <p className="text-sm text-muted-foreground">Acesse mais rápido, funciona offline</p>
-            </div>
-          </div>
-          <Button
-            onClick={() =>
-              toast.info('Para instalar, use o menu do navegador: "Adicionar à Tela Inicial".')
-            }
-            className="w-full h-12 text-base font-bold"
-            size="lg"
-          >
-            <Download className="w-5 h-5" />
-            Instalar Meu Caixa
-          </Button>
-        </CardContent>
-      </Card>
+      <PWAInstallSettingsCard />
 
       <Card>
         <CardContent className="p-4 space-y-4">

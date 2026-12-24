@@ -11,6 +11,7 @@ import {
 } from '../components/app/AppChrome';
 import { HistoryTab, SettingsTab } from '../components/app/HistoryAndSettings';
 import { ProductsTab, ProfitCalculatorTab } from '../components/app/ProductsAndCalculator';
+import { PWAInstallBanner } from '../components/app/PWAInstallPrompt';
 import { ReportsTab } from '../components/app/ReportsTab';
 import { TransactionModal } from '../components/app/TransactionModal';
 import { useAuth } from '../contexts/AuthContext';
@@ -157,6 +158,7 @@ export default function DashboardPage() {
         </div>
       )}
       <main className="px-4 py-4 max-w-4xl mx-auto">{renderContent()}</main>
+      <PWAInstallBanner />
       <BottomNav activeTab={navTab} onTabChange={setActiveTab} />
       <TransactionModal
         isOpen={modalType !== null}
