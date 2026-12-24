@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile for an authenticated Meu Caixa Simples user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "name": {
+          "type": "string",
+          "description": "User display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set on profile update."
+        }
+      },
+      "required": ["uid", "email", "name", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single income or expense entry synced for the owning user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the transaction owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"],
+          "description": "Whether the record is a sale (income) or expense."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Monetary value in BRL."
+        },
+        "category": {
+          "type": "string",
+          "description": "Transaction category key.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["dinheiro", "pix", "debito", "credito"],
+          "description": "Optional payment method used."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional free-text description or product breakdown.",
+          "maxLength": 500
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO date-time string of when the transaction occurred.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO date-time string when the record was created locally.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last cloud sync write."
+        }
+      },
+      "required": ["ownerId", "type", "amount", "category", "date", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Owner trial/subscription metadata stored under the user document.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the subscription owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["trial", "active", "expired"],
+          "description": "Subscription status."
+        },
+        "trial_started_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when trial began.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "trial_days": {
+          "type": "number",
+          "description": "Duration of the free trial in days."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "status", "trial_started_at", "trial_days", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Administrator managed by the bootstrapped Superadmin (iaguedev@gmail.com).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase Google email authorized as administrator.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the administrator.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Delegated administrator role (superadmin is bootstrapped only)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this administrator currently has active access."
+        },
+        "canViewUsers": {
+          "type": "boolean",
+          "description": "Permission to view registered users."
+        },
+        "canManageSubscriptions": {
+          "type": "boolean",
+          "description": "Permission to manage user trial/active/expired subscriptions."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes written by the Superadmin.",
+          "maxLength": 300
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID linked when the admin first signs in with Google.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdBy": {
+          "type": "string",
+          "format": "email",
+          "description": "Email of the Superadmin who created this admin record.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin was added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin was last updated."
+        }
+      },
+      "required": [
+        "email",
+        "name",
+        "role",
+        "active",
+        "canViewUsers",
+        "canManageSubscriptions",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUserLink": {
+      "title": "AdminUserLink",
+      "description": "Immutable UID-to-admin record mapping used for instant server-side RBAC checks and revocation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the linked admin.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email matching the referenced AdminMember.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "adminDocId": {
+          "type": "string",
+          "description": "Document ID inside /admins backing this UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when link was established."
+        }
+      },
+      "required": ["uid", "email", "adminDocId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile isolated to its owning authenticated user and authorized admins."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Cloud-synced financial transactions owned strictly by userId."
+    },
+    "/users/{userId}/meta/subscription": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Trial/subscription metadata readable by owner/admins and updatable only by Superadmin or permitted admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Delegated administrators managed exclusively by the Superadmin (iaguedev@gmail.com)."
+    },
+    "/adminUsers/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUserLink" },
+      "description": "UID-to-adminDocId link verified against /admins for synchronous revocation."
+    }
+  }
+}

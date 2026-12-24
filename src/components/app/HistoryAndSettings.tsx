@@ -6,6 +6,7 @@ import {
   Calendar,
   Cloud,
   CloudOff,
+  Crown,
   Download,
   LogOut,
   MessageCircle,
@@ -14,6 +15,7 @@ import {
   QrCode,
   RefreshCw,
   Search,
+  Shield,
   Smartphone,
   Store,
   Sun,
@@ -248,6 +250,8 @@ export function SettingsTab({
     lastSyncAt,
     uploadLocalTransactions,
     downloadCloudTransactions,
+    isSuperAdmin,
+    isAdmin,
   } = useAuth();
   const navigate = useNavigate();
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
@@ -306,6 +310,38 @@ export function SettingsTab({
 
   return (
     <div className="space-y-4 stagger-children">
+      {(isSuperAdmin || isAdmin) && (
+        <Card className="border-[#BCA774]/60 bg-[#0F2F29] text-white">
+          <CardContent className="p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#F7BC22]/20 border border-[#F7BC22]/45 flex items-center justify-center shrink-0">
+                {isSuperAdmin ? (
+                  <Crown className="w-5 h-5 text-[#F7BC22]" />
+                ) : (
+                  <Shield className="w-5 h-5 text-[#EADFAF]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-white truncate">
+                  {isSuperAdmin ? 'Painel Superadmin' : 'Painel Administrador'}
+                </h3>
+                <p className="text-xs text-[#EFFCFA]/80 truncate">
+                  {isSuperAdmin
+                    ? 'Gerenciar administradores e usuários'
+                    : 'Gerenciar usuários autorizados'}
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              className="btn-primario h-9 px-4 rounded-full font-bold text-xs shrink-0"
+              onClick={() => navigate('/admin')}
+            >
+              Abrir
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       {user ? (
         <Card>
           <CardContent className="p-4 space-y-4">

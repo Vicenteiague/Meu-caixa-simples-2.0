@@ -1,12 +1,42 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { Subscription, Transaction } from '../types/finance';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  type User as FirebaseUser,
+} from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  SUPERADMIN_EMAIL,
+  type AdminMember,
+  type PaymentMethod,
+  type Subscription,
+  type Transaction,
+  type UserRole,
+} from '../types/finance';
 import { TRANSACTIONS_STORAGE_KEY } from '../hooks/useTransactions';
+import { OperationType, auth, db, googleProvider, handleFirestoreError } from '../lib/firebase';
 
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   whatsapp?: string;
+  photoUrl?: string;
+  provider?: 'firebase' | 'local';
 }
 
 interface StoredAccount {
@@ -38,13 +68,60 @@ interface AuthContextValue {
   downloadCloudTransactions: () => Promise<{ success: boolean; transactions?: Transaction[] }>;
   lastSyncAt: string | null;
   isSyncing: boolean;
+  role: UserRole;
+  isSuperAdmin: boolean;
+  isAdmin: boolean;
+  adminMember: AdminMember | null;
 }
 
 const USERS_KEY = 'meu-caixa-users';
 const SESSION_KEY = 'meu-caixa-session';
 const LAST_SYNC_KEY = 'meu-caixa-last-sync';
+const LEGACY_DEMO_ID = 'google-demo-user';
+const VALID_PAYMENT_METHODS = new Set<PaymentMethod>(['dinheiro', 'pix', 'debito', 'credito']);
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+function isValidFirestoreId(id: string): boolean {
+  return id.length >= 1 && id.length <= 128 && /^[a-zA-Z0-9_\-]+$/.test(id);
+}
+
+function mapFirebaseUser(fbUser: FirebaseUser): AuthUser {
+  return {
+    id: fbUser.uid,
+    email: fbUser.email || '',
+    name: fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'Usuário'),
+    photoUrl: fbUser.photoURL || undefined,
+    provider: 'firebase',
+  };
+}
+
+function normalizeTransactionForCloud(tx: Transaction, ownerId: string) {
+  const safeCategory = (tx.category || 'outros').trim().slice(0, 64) || 'outros';
+  const safeAmount = Number.isFinite(tx.amount)
+    ? Math.min(Math.max(tx.amount, 0), 100000000)
+    : 0;
+  const safeDate = (tx.date || new Date().toISOString()).slice(0, 40);
+  const safeCreatedAt = (tx.createdAt || safeDate).slice(0, 40);
+
+  const payload: Record<string, unknown> = {
+    ownerId,
+    type: tx.type === 'expense' ? 'expense' : 'income',
+    amount: safeAmount,
+    category: safeCategory,
+    date: safeDate,
+    createdAt: safeCreatedAt,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (tx.paymentMethod && VALID_PAYMENT_METHODS.has(tx.paymentMethod)) {
+    payload.paymentMethod = tx.paymentMethod;
+  }
+  if (typeof tx.description === 'string' && tx.description.trim().length > 0) {
+    payload.description = tx.description.trim().slice(0, 500);
+  }
+  return payload;
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -54,8 +131,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.getItem(LAST_SYNC_KEY)
   );
   const [isSyncing, setIsSyncing] = useState(false);
+  const [adminMember, setAdminMember] = useState<AdminMember | null>(null);
+  const inFlightSyncRef = useRef<Map<string, Promise<void>>>(new Map());
+  const syncedUidRef = useRef<string | null>(null);
 
-  const loadSubscription = useCallback((u: AuthUser | null) => {
+  const loadLocalSubscription = useCallback((u: AuthUser | null) => {
     if (!u) {
       setSubscription(null);
       return;
@@ -81,20 +161,247 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSubscription(created);
   }, []);
 
+  const ensureFirebaseUserDocs = useCallback((fbUser: FirebaseUser, force = false): Promise<void> => {
+    const uid = fbUser.uid;
+    if (!force && syncedUidRef.current === uid) {
+      return Promise.resolve();
+    }
+
+    const existingPromise = inFlightSyncRef.current.get(uid);
+    if (existingPromise) {
+      return existingPromise;
+    }
+
+    const run = (async () => {
+      try {
+        const profilePath = `users/${uid}`;
+        const profileRef = doc(db, 'users', uid);
+
+        const safeEmail = (fbUser.email || '').trim().slice(0, 254);
+        const safeName = (
+          fbUser.displayName || (safeEmail ? safeEmail.split('@')[0] : 'Usuário')
+        )
+          .trim()
+          .slice(0, 120);
+        const safePhoto = fbUser.photoURL ? fbUser.photoURL.slice(0, 500) : undefined;
+
+        let snap;
+        try {
+          snap = await getDoc(profileRef);
+        } catch (error) {
+          handleFirestoreError(error, OperationType.GET, profilePath);
+        }
+
+        if (!snap.exists()) {
+          const profileData: Record<string, unknown> = {
+            uid,
+            email: safeEmail,
+            name: safeName,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          if (safePhoto) profileData.photoUrl = safePhoto;
+          try {
+            await setDoc(profileRef, profileData);
+          } catch (error) {
+            handleFirestoreError(error, OperationType.CREATE, profilePath);
+          }
+        } else {
+          const existing = snap.data();
+          const needsUpdate =
+            existing.email !== safeEmail ||
+            existing.name !== safeName ||
+            (safePhoto && existing.photoUrl !== safePhoto);
+          if (needsUpdate) {
+            const patch: Record<string, unknown> = {
+              email: safeEmail,
+              name: safeName,
+              updatedAt: serverTimestamp(),
+            };
+            if (safePhoto) patch.photoUrl = safePhoto;
+            try {
+              await updateDoc(profileRef, patch);
+            } catch (error) {
+              handleFirestoreError(error, OperationType.UPDATE, profilePath);
+            }
+          }
+        }
+
+        const subPath = `users/${uid}/meta/subscription`;
+        const subRef = doc(db, 'users', uid, 'meta', 'subscription');
+        let subSnap;
+        try {
+          subSnap = await getDoc(subRef);
+        } catch (error) {
+          handleFirestoreError(error, OperationType.GET, subPath);
+        }
+
+        if (!subSnap.exists()) {
+          const startedAt = new Date().toISOString();
+          try {
+            await setDoc(subRef, {
+              ownerId: uid,
+              status: 'trial',
+              trial_started_at: startedAt,
+              trial_days: 7,
+              updatedAt: serverTimestamp(),
+            });
+          } catch (error) {
+            handleFirestoreError(error, OperationType.CREATE, subPath);
+          }
+          setSubscription({
+            id: `${uid}-subscription`,
+            user_id: uid,
+            status: 'trial',
+            trial_started_at: startedAt,
+            trial_days: 7,
+          });
+        } else {
+          const data = subSnap.data();
+          setSubscription({
+            id: `${uid}-subscription`,
+            user_id: uid,
+            status: data.status as Subscription['status'],
+            trial_started_at: String(data.trial_started_at),
+            trial_days: Number(data.trial_days ?? 7),
+          });
+        }
+
+        // Resolve Superadmin vs delegated Admin membership
+        const normalizedEmail = safeEmail.toLowerCase();
+        if (fbUser.emailVerified && normalizedEmail === SUPERADMIN_EMAIL) {
+          setAdminMember(null);
+        } else if (fbUser.emailVerified && normalizedEmail) {
+          try {
+            const adminQ = query(
+              collection(db, 'admins'),
+              where('email', '==', normalizedEmail),
+              limit(1)
+            );
+            const adminSnap = await getDocs(adminQ);
+            if (!adminSnap.empty) {
+              const adminDoc = adminSnap.docs[0];
+              const ad = adminDoc.data();
+              const isActive = ad.active === true;
+
+              if (isActive) {
+                if (ad.uid !== uid) {
+                  await updateDoc(doc(db, 'admins', adminDoc.id), {
+                    uid,
+                    updatedAt: serverTimestamp(),
+                  });
+                }
+
+                const linkRef = doc(db, 'adminUsers', uid);
+                const linkSnap = await getDoc(linkRef);
+                if (!linkSnap.exists()) {
+                  await setDoc(linkRef, {
+                    uid,
+                    email: normalizedEmail,
+                    adminDocId: adminDoc.id,
+                    createdAt: serverTimestamp(),
+                  });
+                } else if (linkSnap.data().adminDocId !== adminDoc.id) {
+                  await deleteDoc(linkRef);
+                  await setDoc(linkRef, {
+                    uid,
+                    email: normalizedEmail,
+                    adminDocId: adminDoc.id,
+                    createdAt: serverTimestamp(),
+                  });
+                }
+
+                setAdminMember({
+                  id: adminDoc.id,
+                  email: String(ad.email),
+                  name: String(ad.name),
+                  role: 'admin',
+                  active: true,
+                  canViewUsers: Boolean(ad.canViewUsers),
+                  canManageSubscriptions: Boolean(ad.canManageSubscriptions),
+                  notes: ad.notes ? String(ad.notes) : undefined,
+                  uid,
+                  createdBy: String(ad.createdBy),
+                });
+              } else {
+                setAdminMember(null);
+              }
+            } else {
+              setAdminMember(null);
+            }
+          } catch (error) {
+            setAdminMember(null);
+            handleFirestoreError(error, OperationType.LIST, 'admins');
+          }
+        } else {
+          setAdminMember(null);
+        }
+
+        syncedUidRef.current = uid;
+      } finally {
+        inFlightSyncRef.current.delete(uid);
+      }
+    })();
+
+    inFlightSyncRef.current.set(uid, run);
+    return run;
+  }, []);
+
   useEffect(() => {
+    // Purge legacy mock Google session if present so users sign in via real Google Auth
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as AuthUser;
-        setUser(parsed);
-        loadSubscription(parsed);
+        if (parsed.id === LEGACY_DEMO_ID) {
+          localStorage.removeItem(SESSION_KEY);
+        }
       }
     } catch {
-      // ignore
-    } finally {
-      setLoading(false);
+      localStorage.removeItem(SESSION_KEY);
     }
-  }, [loadSubscription]);
+
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (fbUser) {
+        const mapped = mapFirebaseUser(fbUser);
+        setUser(mapped);
+        localStorage.removeItem(SESSION_KEY);
+        loadLocalSubscription(mapped);
+        try {
+          await ensureFirebaseUserDocs(fbUser);
+        } catch (err) {
+          console.error('Failed to sync Firebase user profile:', err);
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Check for legacy local email/password session
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as AuthUser;
+          if (parsed.id && parsed.id !== LEGACY_DEMO_ID) {
+            setUser({ ...parsed, provider: 'local' });
+            loadLocalSubscription(parsed);
+            setLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      syncedUidRef.current = null;
+      setAdminMember(null);
+      setUser(null);
+      setSubscription(null);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [ensureFirebaseUserDocs, loadLocalSubscription]);
 
   const readAccounts = (): StoredAccount[] => {
     try {
@@ -119,13 +426,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: found.email,
         name: found.name,
         whatsapp: found.whatsapp,
+        provider: 'local',
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser));
       setUser(nextUser);
-      loadSubscription(nextUser);
+      loadLocalSubscription(nextUser);
       return { error: null };
     },
-    [loadSubscription]
+    [loadLocalSubscription]
   );
 
   const signUp = useCallback(
@@ -152,40 +460,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: newAcc.email,
         name: newAcc.name,
         whatsapp: newAcc.whatsapp,
+        provider: 'local',
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser));
       setUser(nextUser);
-      loadSubscription(nextUser);
+      loadLocalSubscription(nextUser);
       return { error: null };
     },
-    [loadSubscription]
+    [loadLocalSubscription]
   );
 
   const signInWithGoogle = useCallback(async () => {
-    const accounts = readAccounts();
-    const googleEmail = 'empreendedor@meucaixasimples.app';
-    let existing = accounts.find((acc) => acc.email === googleEmail);
-    if (!existing) {
-      existing = {
-        id: 'google-demo-user',
-        email: googleEmail,
-        password: '',
-        name: 'Empreendedor',
-        createdAt: new Date().toISOString(),
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const fbUser = result.user;
+      const mapped = mapFirebaseUser(fbUser);
+      localStorage.removeItem(SESSION_KEY);
+      setUser(mapped);
+      loadLocalSubscription(mapped);
+      try {
+        await ensureFirebaseUserDocs(fbUser);
+      } catch (err) {
+        console.error('Profile sync error after Google sign-in:', err);
+      }
+      return { error: null };
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error : new Error('Erro ao entrar com o Google'),
       };
-      localStorage.setItem(USERS_KEY, JSON.stringify([...accounts, existing]));
     }
-    const nextUser: AuthUser = {
-      id: existing.id,
-      email: existing.email,
-      name: existing.name,
-      whatsapp: existing.whatsapp,
-    };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(nextUser));
-    setUser(nextUser);
-    loadSubscription(nextUser);
-    return { error: null };
-  }, [loadSubscription]);
+  }, [ensureFirebaseUserDocs, loadLocalSubscription]);
 
   const resetPasswordForEmail = useCallback(async (email: string) => {
     if (!email.includes('@')) {
@@ -195,21 +499,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   }, []);
 
-  const updatePassword = useCallback(async (newPassword: string) => {
-    const resetEmail = localStorage.getItem('meu-caixa-reset-email') || user?.email;
-    if (!resetEmail) {
-      return { error: new Error('Sessão de recuperação não encontrada') };
-    }
-    const accounts = readAccounts();
-    const updated = accounts.map((acc) =>
-      acc.email === resetEmail ? { ...acc, password: newPassword } : acc
-    );
-    localStorage.setItem(USERS_KEY, JSON.stringify(updated));
-    return { error: null };
-  }, [user]);
+  const updatePassword = useCallback(
+    async (newPassword: string) => {
+      const resetEmail = localStorage.getItem('meu-caixa-reset-email') || user?.email;
+      if (!resetEmail) {
+        return { error: new Error('Sessão de recuperação não encontrada') };
+      }
+      const accounts = readAccounts();
+      const updated = accounts.map((acc) =>
+        acc.email === resetEmail ? { ...acc, password: newPassword } : acc
+      );
+      localStorage.setItem(USERS_KEY, JSON.stringify(updated));
+      return { error: null };
+    },
+    [user]
+  );
 
   const signOut = useCallback(async () => {
     localStorage.removeItem(SESSION_KEY);
+    syncedUidRef.current = null;
+    setAdminMember(null);
+    if (auth.currentUser) {
+      await firebaseSignOut(auth);
+    }
     setUser(null);
     setSubscription(null);
   }, []);
@@ -220,9 +532,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const raw = localStorage.getItem(TRANSACTIONS_STORAGE_KEY);
       const list: Transaction[] = raw ? JSON.parse(raw) : [];
+
+      if (auth.currentUser && auth.currentUser.uid === user.id) {
+        const uid = auth.currentUser.uid;
+        await ensureFirebaseUserDocs(auth.currentUser);
+        const path = `users/${uid}/transactions`;
+        const validItems = list.filter((item) => item.id && isValidFirestoreId(item.id));
+        const chunkSize = 400;
+        for (let i = 0; i < validItems.length; i += chunkSize) {
+          const batch = writeBatch(db);
+          const chunk = validItems.slice(i, i + chunkSize);
+          chunk.forEach((item) => {
+            const ref = doc(db, 'users', uid, 'transactions', item.id);
+            batch.set(ref, normalizeTransactionForCloud(item, uid), { merge: false });
+          });
+          try {
+            await batch.commit();
+          } catch (error) {
+            handleFirestoreError(error, OperationType.WRITE, path);
+          }
+        }
+      } else {
+        localStorage.setItem(`meu-caixa-cloud-${user.id}`, JSON.stringify(list));
+      }
+
       const synced = list.map((item) => ({ ...item, synced: true }));
       localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(synced));
-      localStorage.setItem(`meu-caixa-cloud-${user.id}`, JSON.stringify(synced));
       const now = new Date().toISOString();
       localStorage.setItem(LAST_SYNC_KEY, now);
       setLastSyncAt(now);
@@ -232,19 +567,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         })
       );
       return { success: true };
-    } catch {
+    } catch (error) {
+      console.error('Upload sync failed:', error);
       return { success: false };
     } finally {
       setIsSyncing(false);
     }
-  }, [user]);
+  }, [ensureFirebaseUserDocs, user]);
 
   const downloadCloudTransactions = useCallback(async () => {
     if (!user) return { success: false };
     setIsSyncing(true);
     try {
-      const raw = localStorage.getItem(`meu-caixa-cloud-${user.id}`);
-      const cloud: Transaction[] = raw ? JSON.parse(raw) : [];
+      let cloud: Transaction[] = [];
+
+      if (auth.currentUser && auth.currentUser.uid === user.id) {
+        const uid = auth.currentUser.uid;
+        const path = `users/${uid}/transactions`;
+        const q = query(
+          collection(db, path),
+          where('ownerId', '==', uid),
+          limit(200)
+        );
+        try {
+          const snapshot = await getDocs(q);
+          cloud = snapshot.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              type: data.type === 'expense' ? 'expense' : 'income',
+              amount: Number(data.amount ?? 0),
+              category: String(data.category ?? 'outros'),
+              paymentMethod: data.paymentMethod as PaymentMethod | undefined,
+              description: data.description ? String(data.description) : undefined,
+              date: String(data.date ?? new Date().toISOString()),
+              createdAt: String(data.createdAt ?? new Date().toISOString()),
+              synced: true,
+            };
+          });
+        } catch (error) {
+          handleFirestoreError(error, OperationType.LIST, path);
+        }
+      } else {
+        const raw = localStorage.getItem(`meu-caixa-cloud-${user.id}`);
+        cloud = raw ? JSON.parse(raw) : [];
+      }
+
       localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(cloud));
       const now = new Date().toISOString();
       localStorage.setItem(LAST_SYNC_KEY, now);
@@ -255,7 +623,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         })
       );
       return { success: true, transactions: cloud };
-    } catch {
+    } catch (error) {
+      console.error('Download sync failed:', error);
       return { success: false };
     } finally {
       setIsSyncing(false);
@@ -285,6 +654,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const isSuperAdmin =
+    !!user &&
+    user.provider === 'firebase' &&
+    user.email.trim().toLowerCase() === SUPERADMIN_EMAIL &&
+    auth.currentUser?.emailVerified === true;
+  const isAdmin = isSuperAdmin || (!!adminMember && adminMember.active);
+  const role: UserRole = isSuperAdmin ? 'superadmin' : isAdmin ? 'admin' : 'user';
+
   return (
     <AuthContext.Provider
       value={{
@@ -303,6 +680,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         downloadCloudTransactions,
         lastSyncAt,
         isSyncing,
+        role,
+        isSuperAdmin,
+        isAdmin,
+        adminMember,
       }}
     >
       {children}

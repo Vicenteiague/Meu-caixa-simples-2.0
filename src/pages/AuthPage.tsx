@@ -125,9 +125,19 @@ export default function AuthPage() {
     const { error } = await signInWithGoogle();
     setSubmitting(false);
     if (error) {
-      toast.error('Não foi possível entrar com o Google. Tente novamente.');
+      const msg = error.message.toLowerCase();
+      if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
+        toast.info('Login com Google cancelado.');
+      } else if (msg.includes('popup-blocked')) {
+        toast.error('Pop-up bloqueado pelo navegador. Permita pop-ups e tente novamente.');
+      } else if (msg.includes('unauthorized-domain')) {
+        toast.error('Domínio não autorizado no Firebase Authentication.');
+      } else {
+        toast.error('Não foi possível entrar com o Google. Tente novamente.');
+      }
       return;
     }
+    toast.success('Login com Google realizado com sucesso!');
     navigate('/app', { replace: true });
   };
 
@@ -177,41 +187,41 @@ export default function AuthPage() {
 
             <div className="flex items-center gap-3 my-5">
               <div className="flex-1 h-px bg-[#BCA774]/25" />
-              <span className="text-xs font-medium text-[#EADFAF]/70 uppercase">ou</span>
-              <div className="flex-1 h-px bg-[#BCA774]/25" />
+              <span className="text-xs font-semibold text-[#EADFAF]/90 uppercase">ou</span>
+              <div className="flex-1 h-px bg-[#BCA774]/30" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {!isLogin && (
                 <>
                   <div>
-                    <label className="block text-sm font-semibold text-[#EFFCFA]/80 mb-2">
+                    <label className="block text-sm font-semibold text-[#EFFCFA] mb-2">
                       Nome
                     </label>
                     <div className="relative">
-                      <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
+                      <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#EADFAF]" />
                       <Input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Seu nome completo"
-                        className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
+                        className="h-12 pl-12 bg-[#0D233B]/85 border-[#255765] text-white placeholder:text-[#EFFCFA]/55 focus-visible:border-[#EADFAF]"
                         autoComplete="name"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-[#EFFCFA]/80 mb-2">
+                    <label className="block text-sm font-semibold text-[#EFFCFA] mb-2">
                       WhatsApp
                     </label>
                     <div className="relative">
-                      <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
+                      <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#EADFAF]" />
                       <Input
                         type="tel"
                         value={whatsapp}
                         onChange={(e) => setWhatsapp(e.target.value)}
                         placeholder="(11) 99999-9999"
-                        className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
+                        className="h-12 pl-12 bg-[#0D233B]/85 border-[#255765] text-white placeholder:text-[#EFFCFA]/55 focus-visible:border-[#EADFAF]"
                         autoComplete="tel"
                       />
                     </div>
@@ -220,39 +230,39 @@ export default function AuthPage() {
               )}
 
               <div>
-                <label className="block text-sm font-semibold text-[#EFFCFA]/80 mb-2">
+                <label className="block text-sm font-semibold text-[#EFFCFA] mb-2">
                   Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#EADFAF]" />
                   <Input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seu@email.com"
-                    className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
+                    className="h-12 pl-12 bg-[#0D233B]/85 border-[#255765] text-white placeholder:text-[#EFFCFA]/55 focus-visible:border-[#EADFAF]"
                     autoComplete="email"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-[#EFFCFA]/80 mb-2">
+                <label className="block text-sm font-semibold text-[#EFFCFA] mb-2">
                   Senha
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#EADFAF]" />
                   <Input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
+                    className="h-12 pl-12 bg-[#0D233B]/85 border-[#255765] text-white placeholder:text-[#EFFCFA]/55 focus-visible:border-[#EADFAF]"
                     autoComplete={isLogin ? 'current-password' : 'new-password'}
                   />
                 </div>
                 {!isLogin && (
-                  <p className="text-xs text-[#EFFCFA]/60 mt-2">
+                  <p className="text-xs text-[#EFFCFA]/75 mt-2">
                     Mínimo 6 caracteres. Evite senhas óbvias como &quot;123456&quot; ou &quot;senha&quot;.
                   </p>
                 )}
@@ -260,17 +270,17 @@ export default function AuthPage() {
 
               {!isLogin && (
                 <div>
-                  <label className="block text-sm font-semibold text-[#EFFCFA]/80 mb-2">
+                  <label className="block text-sm font-semibold text-[#EFFCFA] mb-2">
                     Confirmar senha
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#BCA774]" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#EADFAF]" />
                     <Input
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="h-12 pl-12 bg-[#0D233B]/70 border-[#255765] text-white placeholder:text-[#EFFCFA]/40 focus-visible:border-[#EADFAF]"
+                      className="h-12 pl-12 bg-[#0D233B]/85 border-[#255765] text-white placeholder:text-[#EFFCFA]/55 focus-visible:border-[#EADFAF]"
                       autoComplete="new-password"
                     />
                   </div>
@@ -301,7 +311,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={handleForgotPassword}
                   disabled={submitting}
-                  className="text-sm text-[#EFFCFA]/70 font-medium hover:text-[#EADFAF] hover:underline cursor-pointer"
+                  className="text-sm text-[#EFFCFA]/85 font-medium hover:text-[#EADFAF] hover:underline cursor-pointer"
                 >
                   Esqueci minha senha
                 </button>

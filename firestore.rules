@@ -1,0 +1,253 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    // Bootstrapped Superadmin verified by Google token email + email_verified
+    function isSuperAdmin() {
+      return isVerified() && request.auth.token.email == 'iaguedev@gmail.com';
+    }
+
+    // Linked delegated admin checked synchronously against /admins for instant revocation
+    function isActiveAdmin() {
+      return isVerified()
+        && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/admins/$(get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.adminDocId))
+        && get(/databases/$(database)/documents/admins/$(get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.adminDocId)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.adminDocId)).data.email == request.auth.token.email;
+    }
+
+    function canAdminViewUsers() {
+      return isSuperAdmin()
+        || (
+          isActiveAdmin()
+          && get(/databases/$(database)/documents/admins/$(get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.adminDocId)).data.canViewUsers == true
+        );
+    }
+
+    function canAdminManageSubscriptions() {
+      return isSuperAdmin()
+        || (
+          isActiveAdmin()
+          && get(/databases/$(database)/documents/admins/$(get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.adminDocId)).data.canManageSubscriptions == true
+        );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll(['ownerId', 'type', 'amount', 'category', 'date', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'type', 'amount', 'category', 'paymentMethod', 'description', 'date', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.type in ['income', 'expense']
+        && data.amount is number && data.amount >= 0 && data.amount <= 100000000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 64
+        && (!('paymentMethod' in data) || data.paymentMethod in ['dinheiro', 'pix', 'debito', 'credito'])
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscription(data, userId) {
+      return data.keys().hasAll(['ownerId', 'status', 'trial_started_at', 'trial_days', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'status', 'trial_started_at', 'trial_days', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.status in ['trial', 'active', 'expired']
+        && data.trial_started_at is string && data.trial_started_at.size() >= 1 && data.trial_started_at.size() <= 40
+        && data.trial_days is number && data.trial_days >= 0 && data.trial_days <= 365
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'active', 'canViewUsers', 'canManageSubscriptions', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'canViewUsers', 'canManageSubscriptions', 'notes', 'uid', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.email != 'iaguedev@gmail.com'
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role == 'admin'
+        && data.active is bool
+        && data.canViewUsers is bool
+        && data.canManageSubscriptions is bool
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('uid' in data) || (data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')))
+        && data.createdBy is string && data.createdBy == 'iaguedev@gmail.com'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUserLink(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'adminDocId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'adminDocId', 'createdAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254 && data.email == request.auth.token.email
+        && isValidId(data.adminDocId)
+        && data.createdAt is timestamp;
+    }
+
+    // Private user profiles (readable by owner or authorized admins)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || canAdminViewUsers());
+      allow list: if canAdminViewUsers();
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'photoUrl', 'updatedAt']);
+      allow delete: if false;
+
+      // User's synced transactions (strictly owner-only)
+      match /transactions/{transactionId} {
+        allow get: if isValidId(userId) && isValidId(transactionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(transactionId)
+          && isVerifiedOwner(userId)
+          && isValidTransaction(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(transactionId)
+          && isVerifiedOwner(userId)
+          && isValidTransaction(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'category', 'paymentMethod', 'description', 'date', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(transactionId)
+          && isVerifiedOwner(userId);
+      }
+
+      // Subscription metadata (trial-only creation by owner; updates only by Superadmin/permitted Admin)
+      match /meta/subscription {
+        allow get: if isValidId(userId) && (isOwner(userId) || canAdminViewUsers());
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isVerifiedOwner(userId)
+          && isValidSubscription(incoming(), userId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().status == 'trial'
+          && incoming().trial_days == 7
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && canAdminManageSubscriptions()
+          && isValidSubscription(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'trial_started_at', 'trial_days', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+
+    // Delegated administrators managed exclusively by Superadmin (iaguedev@gmail.com)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId)
+        && (isSuperAdmin() || (isVerified() && existing().email == request.auth.token.email));
+      allow list: if isSuperAdmin()
+        || (isVerified() && resource.data.email == request.auth.token.email);
+      allow create: if isValidId(adminId)
+        && isSuperAdmin()
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId)
+        && isValidAdminMember(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().role == existing().role
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Superadmin manages all non-immutable admin attributes
+          (
+            isSuperAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'email',
+              'name',
+              'active',
+              'canViewUsers',
+              'canManageSubscriptions',
+              'notes',
+              'updatedAt'
+            ])
+          )
+          // Tier 2: Invited admin links their own UID on first verified Google login
+          || (
+            isVerified()
+            && existing().active == true
+            && existing().email == request.auth.token.email
+            && incoming().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['uid', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(adminId) && isSuperAdmin();
+    }
+
+    // Immutable UID-to-adminDocId link for synchronous revocation
+    match /adminUsers/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(uid)
+        && isVerifiedOwner(uid)
+        && isValidAdminUserLink(incoming(), uid)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/admins/$(incoming().adminDocId))
+        && get(/databases/$(database)/documents/admins/$(incoming().adminDocId)).data.email == request.auth.token.email
+        && get(/databases/$(database)/documents/admins/$(incoming().adminDocId)).data.active == true;
+      allow update: if false;
+      allow delete: if isValidId(uid) && (isSuperAdmin() || isOwner(uid));
+    }
+  }
+}

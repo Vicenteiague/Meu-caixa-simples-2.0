@@ -61,3 +61,23 @@ export interface Subscription {
   trial_started_at: string;
   trial_days: number;
 }
+
+export const SUPERADMIN_EMAIL = 'iaguedev@gmail.com';
+
+export type UserRole = 'superadmin' | 'admin' | 'user';
+
+export interface AdminMember {
+  id: string;
+  email: string;
+  name: string;
+  role: 'admin';
+  active: boolean;
+  canViewUsers: boolean;
+  canManageSubscriptions: boolean;
+  notes?: string;
+  uid?: string;
+  createdBy: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+

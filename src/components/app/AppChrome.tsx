@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
@@ -7,6 +8,7 @@ import {
   Clock,
   Cloud,
   CloudOff,
+  Crown,
   History,
   Home,
   Lock,
@@ -16,6 +18,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  Shield,
   Smartphone,
   TrendingDown,
   TrendingUp,
@@ -89,7 +92,8 @@ export function AppHeader({
   pendingCount?: number;
   businessName?: string;
 }) {
-  const { user } = useAuth();
+  const { user, isSuperAdmin, isAdmin } = useAuth();
+  const navigate = useNavigate();
   const loggedIn = !!user;
 
   return (
@@ -105,6 +109,17 @@ export function AppHeader({
         </div>
 
         <div className="flex items-center gap-2">
+          {(isSuperAdmin || isAdmin) && (
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="flex items-center justify-center w-8 h-8 rounded-full bg-[#F7BC22]/15 border border-[#BCA774]/50 text-[#9A793A] dark:text-[#EADFAF] hover:opacity-85 active:scale-95 transition-all cursor-pointer touch-manipulation"
+              aria-label={isSuperAdmin ? 'Painel Superadmin' : 'Painel Administrador'}
+              title={isSuperAdmin ? 'Painel Superadmin' : 'Painel Administrador'}
+            >
+              {isSuperAdmin ? <Crown className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
+            </button>
+          )}
           {loggedIn && pendingCount > 0 && (
             <button
               type="button"
