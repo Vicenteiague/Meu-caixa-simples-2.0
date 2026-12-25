@@ -539,10 +539,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await ensureFirebaseUserDocs(auth.currentUser);
         const path = `users/${uid}/transactions`;
         const validItems = list.filter((item) => item.id && isValidFirestoreId(item.id));
+        const pendingItems = validItems.filter((item) => !item.synced);
+        const itemsToUpload = pendingItems.length > 0 ? pendingItems : validItems;
         const chunkSize = 400;
-        for (let i = 0; i < validItems.length; i += chunkSize) {
+        for (let i = 0; i < itemsToUpload.length; i += chunkSize) {
           const batch = writeBatch(db);
-          const chunk = validItems.slice(i, i + chunkSize);
+          const chunk = itemsToUpload.slice(i, i + chunkSize);
           chunk.forEach((item) => {
             const ref = doc(db, 'users', uid, 'transactions', item.id);
             batch.set(ref, normalizeTransactionForCloud(item, uid), { merge: false });

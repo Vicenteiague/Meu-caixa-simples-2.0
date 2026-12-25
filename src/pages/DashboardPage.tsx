@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { endOfDay, startOfDay } from 'date-fns';
 import { toast } from 'sonner';
 import {
@@ -37,7 +37,15 @@ export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [modalType, setModalType] = useState<TransactionType | null>(null);
 
-  const { user, subscription, isReadOnly, daysRemaining, isSyncing, isLifetime } = useAuth();
+  const {
+    user,
+    subscription,
+    isReadOnly,
+    daysRemaining,
+    isSyncing,
+    isLifetime,
+    uploadLocalTransactions,
+  } = useAuth();
   const { isOnline } = useOnlineStatus();
   const {
     transactions,
@@ -55,6 +63,41 @@ export default function DashboardPage() {
   const { settings, updateSettings } = useBusinessSettings();
   const { theme, setTheme } = useTheme();
   const [products] = useLocalStorage<Product[]>(PRODUCTS_STORAGE_KEY, []);
+  const lastAutoSyncKeyRef = useRef<string | null>(null);
+
+  const handleManualSync = useCallback(async () => {
+    if (!user) return;
+    if (!isOnline) {
+      toast.error('Você precisa estar online para sincronizar');
+      return;
+    }
+    const res = await uploadLocalTransactions();
+    if (res.success) {
+      lastAutoSyncKeyRef.current = null;
+      toast.success('Dados sincronizados com sucesso!');
+    } else {
+      toast.error('Não foi possível sincronizar agora. Tente novamente.');
+    }
+  }, [isOnline, uploadLocalTransactions, user]);
+
+  useEffect(() => {
+    if (!user || !isOnline || !settings.autoSync || pendingSync === 0 || isSyncing) {
+      if (pendingSync === 0 || !isOnline) {
+        lastAutoSyncKeyRef.current = null;
+      }
+      return;
+    }
+
+    const attemptKey = `${user.id}:${pendingSync}`;
+    if (lastAutoSyncKeyRef.current === attemptKey) return;
+
+    const timer = window.setTimeout(() => {
+      lastAutoSyncKeyRef.current = attemptKey;
+      void uploadLocalTransactions();
+    }, 500);
+
+    return () => window.clearTimeout(timer);
+  }, [isOnline, isSyncing, pendingSync, settings.autoSync, uploadLocalTransactions, user]);
 
   const dailySummary = getDailySummary();
   const todayProfit = useMemo(() => {
@@ -172,6 +215,7 @@ export default function DashboardPage() {
         isSyncing={isSyncing}
         pendingCount={pendingSync}
         businessName={settings.businessName}
+        onSyncNow={() => void handleManualSync()}
       />
       {!!user && !isLifetime && (
         <TrialBanner

@@ -88,11 +88,13 @@ export function AppHeader({
   isSyncing = false,
   pendingCount = 0,
   businessName = 'Meu Caixa Simples',
+  onSyncNow,
 }: {
   isOnline: boolean;
   isSyncing?: boolean;
   pendingCount?: number;
   businessName?: string;
+  onSyncNow?: () => void;
 }) {
   const { user, isSuperAdmin, isAdmin } = useAuth();
   const navigate = useNavigate();
@@ -123,51 +125,52 @@ export function AppHeader({
               {isSuperAdmin ? <Crown className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
             </button>
           )}
-          {loggedIn && pendingCount > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                toast.info(
-                  pendingCount === 1
-                    ? '1 item aguardando sincronização'
-                    : `${pendingCount} itens aguardando sincronização`
-                )
-              }
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-warning-light text-warning text-xs font-semibold hover:opacity-85 active:scale-95 transition-all cursor-pointer touch-manipulation"
-              aria-label={
-                pendingCount === 1
-                  ? '1 item aguardando sincronização'
-                  : `${pendingCount} itens aguardando sincronização`
-              }
-            >
-              <CloudOff className="w-3 h-3" />
-              <span>{pendingCount}</span>
-            </button>
-          )}
           {isSyncing ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent text-accent-foreground text-xs font-medium">
               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
               <span>Sincronizando</span>
             </div>
           ) : loggedIn ? (
-            <div
-              className={cn(
-                'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                isOnline ? 'bg-success-light text-success' : 'bg-muted text-muted-foreground'
-              )}
-            >
-              {isOnline ? (
-                <>
-                  <Cloud className="w-3.5 h-3.5" />
-                  <span>Sincronizado</span>
-                </>
-              ) : (
-                <>
-                  <CloudOff className="w-3.5 h-3.5" />
-                  <span>Offline</span>
-                </>
-              )}
-            </div>
+            !isOnline ? (
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted text-muted-foreground text-xs font-medium">
+                <CloudOff className="w-3.5 h-3.5" />
+                <span>
+                  {pendingCount > 0 ? `Offline (${pendingCount})` : 'Offline'}
+                </span>
+              </div>
+            ) : pendingCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSyncNow) {
+                    onSyncNow();
+                  } else {
+                    toast.info(
+                      pendingCount === 1
+                        ? '1 item aguardando sincronização'
+                        : `${pendingCount} itens aguardando sincronização`
+                    );
+                  }
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 text-xs font-semibold hover:opacity-85 active:scale-95 transition-all cursor-pointer touch-manipulation"
+                aria-label={
+                  pendingCount === 1
+                    ? '1 item aguardando sincronização. Toque para sincronizar.'
+                    : `${pendingCount} itens aguardando sincronização. Toque para sincronizar.`
+                }
+                title="Toque para sincronizar agora"
+              >
+                <CloudOff className="w-3.5 h-3.5" />
+                <span>
+                  {pendingCount === 1 ? '1 pendente' : `${pendingCount} pendentes`}
+                </span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-light text-success text-xs font-medium transition-colors">
+                <Cloud className="w-3.5 h-3.5" />
+                <span>Sincronizado</span>
+              </div>
+            )
           ) : (
             <div className="flex items-center gap-1">
               <div
