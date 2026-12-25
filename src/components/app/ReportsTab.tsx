@@ -458,7 +458,7 @@ export function ReportsTab({
             )}
           </Card>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <Card className="p-4">
               <p className="text-xs text-muted-foreground font-medium mb-1">Faturamento</p>
               <p className="text-2xl font-bold text-success tabular-nums">
@@ -470,6 +470,13 @@ export function ReportsTab({
               <p className="text-2xl font-bold text-destructive tabular-nums">
                 {formatBRL(summary.totalExpense)}
               </p>
+            </Card>
+            <Card className="p-4 col-span-2 md:col-span-1">
+              <p className="text-xs text-muted-foreground font-medium mb-1">Custo dos Produtos</p>
+              <p className="text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                {formatBRL(productReport.totalCost)}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Custo registrado</p>
             </Card>
           </div>
 
