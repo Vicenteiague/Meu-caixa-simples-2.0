@@ -4,17 +4,23 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Calendar as CalendarIcon,
+  Download,
+  FileDown,
+  FileText,
   Flame,
   Package,
   Target,
   TrendingDown,
   TrendingUp,
   Trophy,
+  X,
 } from 'lucide-react';
 import { endOfDay, endOfMonth, endOfWeek, format, parseISO, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer } from 'recharts';
+import { toast } from 'sonner';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
+import { exportReportAsPdf, exportReportAsTxt } from '../../lib/exportReport';
 import {
   calculateSalesProfit,
   type ProductProfitStat,
@@ -22,7 +28,7 @@ import {
 } from '../../lib/profit';
 import { CATEGORY_LABELS, cn, formatBRL, formatPercent } from '../../lib/utils';
 import type { PeriodSummary, Product, Transaction } from '../../types/finance';
-import { Card, CardContent, CardHeader, CardTitle, SimpleCalendar } from '../ui/primitives';
+import { Button, Card, CardContent, CardHeader, CardTitle, SimpleCalendar } from '../ui/primitives';
 import { PRODUCTS_STORAGE_KEY } from './TransactionModal';
 
 const CHART_COLORS = {
@@ -215,6 +221,7 @@ export function ReportsTab({
   getCustomSummary,
   getTransactionsByPeriod,
   monthlyGoal,
+  businessName = 'Meu Caixa Simples',
 }: {
   getDailySummary: () => PeriodSummary;
   getWeeklySummary: () => PeriodSummary;
@@ -222,12 +229,14 @@ export function ReportsTab({
   getCustomSummary: (start: Date, end: Date) => PeriodSummary;
   getTransactionsByPeriod: (start: Date, end: Date) => Transaction[];
   monthlyGoal: number;
+  businessName?: string;
 }) {
   const [period, setPeriod] = useState<ReportPeriod>('daily');
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [pickingStart, setPickingStart] = useState(true);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [products] = useLocalStorage<Product[]>(PRODUCTS_STORAGE_KEY, []);
 
   const summary = useMemo(() => {
@@ -324,6 +333,61 @@ export function ReportsTab({
       setCalendarOpen(false);
     } else {
       setCalendarOpen((open) => !open);
+    }
+  };
+
+  const getExportMeta = () => {
+    const now = new Date();
+    if (period === 'daily') {
+      return {
+        label: `Hoje (${format(now, 'dd/MM/yyyy', { locale: ptBR })})`,
+        slug: `dia-${format(now, 'yyyy-MM-dd')}`,
+      };
+    }
+    if (period === 'weekly') {
+      const s = startOfWeek(now, { weekStartsOn: 0 });
+      const e = endOfWeek(now, { weekStartsOn: 0 });
+      return {
+        label: `Esta Semana (${format(s, 'dd/MM/yyyy', { locale: ptBR })} a ${format(e, 'dd/MM/yyyy', { locale: ptBR })})`,
+        slug: `semana-${format(s, 'yyyy-MM-dd')}-a-${format(e, 'yyyy-MM-dd')}`,
+      };
+    }
+    if (period === 'monthly') {
+      return {
+        label: `Este Mês (${format(now, "MMMM 'de' yyyy", { locale: ptBR })})`,
+        slug: `mes-${format(now, 'yyyy-MM')}`,
+      };
+    }
+    const s = startDate || now;
+    const e = endDate || now;
+    return {
+      label: `Período (${format(s, 'dd/MM/yyyy', { locale: ptBR })} a ${format(e, 'dd/MM/yyyy', { locale: ptBR })})`,
+      slug: `periodo-${format(s, 'yyyy-MM-dd')}-a-${format(e, 'yyyy-MM-dd')}`,
+    };
+  };
+
+  const handleExport = (fmt: 'pdf' | 'txt') => {
+    try {
+      const meta = getExportMeta();
+      const payload = {
+        businessName,
+        periodLabel: meta.label,
+        fileSlug: meta.slug,
+        summary,
+        profitAnalysis,
+        transactions: periodTransactions,
+      };
+      if (fmt === 'pdf') {
+        exportReportAsPdf(payload);
+        toast.success('Relatório salvo em PDF!');
+      } else {
+        exportReportAsTxt(payload);
+        toast.success('Relatório salvo em TXT!');
+      }
+      setExportOpen(false);
+    } catch (error) {
+      console.error('Report export error:', error);
+      toast.error('Não foi possível salvar o relatório. Tente novamente.');
     }
   };
 
@@ -480,6 +544,16 @@ export function ReportsTab({
             </Card>
           </div>
 
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-12 font-semibold gap-2 border-primary/30 text-primary hover:bg-primary/5"
+            onClick={() => setExportOpen(true)}
+          >
+            <Download className="w-5 h-5" />
+            Salvar relatório (PDF ou TXT)
+          </Button>
+
           {(productReport.totalTx > 0 || products.length > 0) && period !== 'custom' && (
             <ProductsBreakdown
               list={productReport.list}
@@ -623,6 +697,78 @@ export function ReportsTab({
             </p>
           </Card>
         </>
+      )}
+
+      {exportOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/60 backdrop-blur-sm p-3 sm:p-4"
+          onClick={() => setExportOpen(false)}
+        >
+          <Card
+            className="w-full max-w-sm p-5 space-y-4 shadow-float animate-slide-up sm:animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-lg text-foreground">Salvar relatório</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Período: {periodLabels[period]}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExportOpen(false)}
+                className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground cursor-pointer"
+                aria-label="Fechar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => handleExport('pdf')}
+                className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-primary/25 bg-accent/40 hover:bg-accent transition-colors text-left cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-sm text-foreground">Salvar em PDF</p>
+                  <p className="text-xs text-muted-foreground">
+                    Documento organizado com resumo, produtos e movimentações
+                  </p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleExport('txt')}
+                className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-border hover:bg-muted/60 transition-colors text-left cursor-pointer"
+              >
+                <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center shrink-0">
+                  <FileDown className="w-5 h-5 text-foreground" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-sm text-foreground">Salvar em TXT</p>
+                  <p className="text-xs text-muted-foreground">
+                    Texto simples, leve e fácil de abrir ou enviar
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full h-10"
+              onClick={() => setExportOpen(false)}
+            >
+              Cancelar
+            </Button>
+          </Card>
+        </div>
       )}
     </div>
   );

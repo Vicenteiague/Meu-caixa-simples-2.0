@@ -186,6 +186,7 @@ export default function DashboardPage() {
             getCustomSummary={getCustomSummary}
             getTransactionsByPeriod={getTransactionsByPeriod}
             monthlyGoal={settings.monthlyGoal}
+            businessName={settings.businessName}
           />
         );
       case 'history':
