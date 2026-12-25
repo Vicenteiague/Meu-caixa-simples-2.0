@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
   Calendar as CalendarIcon,
@@ -14,6 +15,11 @@ import { endOfDay, endOfMonth, endOfWeek, format, parseISO, startOfDay, startOfM
 import { ptBR } from 'date-fns/locale';
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
+import {
+  calculateSalesProfit,
+  type ProductProfitStat,
+  type UnregisteredSalesStat,
+} from '../../lib/profit';
 import { CATEGORY_LABELS, cn, formatBRL, formatPercent } from '../../lib/utils';
 import type { PeriodSummary, Product, Transaction } from '../../types/finance';
 import { Card, CardContent, CardHeader, CardTitle, SimpleCalendar } from '../ui/primitives';
@@ -24,35 +30,24 @@ const CHART_COLORS = {
   expense: 'hsl(0, 72%, 51%)',
 };
 
-interface ProductStat {
-  id: string;
-  name: string;
-  qty: number;
-  sales: number;
-  cost: number;
-}
-
-interface UnregisteredStat {
-  qty: number;
-  sales: number;
-  names: string[];
-}
-
 function ProductsBreakdown({
   list,
   others,
   hasProducts,
   totalExpenses,
 }: {
-  list: ProductStat[];
-  others: UnregisteredStat;
+  list: ProductProfitStat[];
+  others: UnregisteredSalesStat;
   hasProducts: boolean;
   totalExpenses: number;
 }) {
   const totalSales = list.reduce((acc, item) => acc + item.sales, 0) + others.sales;
-  const totalCost = list.reduce((acc, item) => acc + item.cost, 0);
-  const totalProfit = totalSales - totalCost - totalExpenses;
-  const margin = totalSales > 0 ? (totalProfit / totalSales) * 100 : 0;
+  const costedItems = list.filter((item) => item.hasCost);
+  const costedSales = costedItems.reduce((acc, item) => acc + item.sales, 0);
+  const totalCost = costedItems.reduce((acc, item) => acc + item.cost, 0);
+  const allUncosted = costedItems.length === 0 && totalSales > 0;
+  const totalProfit = costedSales - totalCost - totalExpenses;
+  const margin = !allUncosted && costedSales > 0 ? (totalProfit / costedSales) * 100 : null;
 
   if (list.length === 0) {
     return (
@@ -134,14 +129,25 @@ function ProductsBreakdown({
                       Vendas: <span className="font-semibold text-foreground">{formatBRL(item.sales)}</span>
                     </p>
                     <p className="text-muted-foreground">
-                      Custo: <span className="font-semibold text-foreground">{formatBRL(item.cost)}</span>
+                      Custo:{' '}
+                      <span className="font-semibold text-foreground">
+                        {item.hasCost ? formatBRL(item.cost) : 'não informado'}
+                      </span>
                     </p>
-                    <p className={cn('font-semibold', profit >= 0 ? 'text-success' : 'text-destructive')}>
-                      Lucro: {formatBRL(profit)}
-                    </p>
-                    <p className={cn('font-semibold', profit >= 0 ? 'text-success' : 'text-destructive')}>
-                      Margem: {formatPercent(pct)}
-                    </p>
+                    {item.hasCost ? (
+                      <>
+                        <p className={cn('font-semibold', profit >= 0 ? 'text-success' : 'text-destructive')}>
+                          Lucro: {formatBRL(profit)}
+                        </p>
+                        <p className={cn('font-semibold', profit >= 0 ? 'text-success' : 'text-destructive')}>
+                          Margem: {formatPercent(pct)}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-warning font-semibold col-span-2">
+                        Lucro: sem custo informado
+                      </p>
+                    )}
                   </div>
                 </div>
               );
@@ -161,12 +167,20 @@ function ProductsBreakdown({
                   Despesas: <span className="font-bold text-destructive">{formatBRL(totalExpenses)}</span>
                 </p>
               )}
-              <p className={cn('font-bold', totalProfit >= 0 ? 'text-success' : 'text-destructive')}>
-                Lucro: {formatBRL(totalProfit)}
-              </p>
-              <p className={cn('font-bold', totalProfit >= 0 ? 'text-success' : 'text-destructive')}>
-                Margem: {formatPercent(margin)}
-              </p>
+              {allUncosted ? (
+                <p className="font-bold text-warning col-span-2">
+                  Lucro: sem custo informado
+                </p>
+              ) : (
+                <>
+                  <p className={cn('font-bold', totalProfit >= 0 ? 'text-success' : 'text-destructive')}>
+                    Lucro: {formatBRL(totalProfit)}
+                  </p>
+                  <p className={cn('font-bold', totalProfit >= 0 ? 'text-success' : 'text-destructive')}>
+                    Margem: {margin !== null ? formatPercent(margin) : '—'}
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -246,62 +260,20 @@ export function ReportsTab({
     return getTransactionsByPeriod(startOfMonth(now), endOfMonth(now));
   }, [period, startDate, endDate, getTransactionsByPeriod]);
 
-  const normalizeText = (s?: string) =>
-    (s || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim();
+  const profitAnalysis = useMemo(
+    () => calculateSalesProfit(periodTransactions, products),
+    [periodTransactions, products]
+  );
 
-  const productReport = useMemo(() => {
-    const productSales = periodTransactions.filter(
-      (t) => t.type === 'income' && t.category === 'produto'
-    );
-    const map = new Map<string, ProductStat>();
-    const others: UnregisteredStat = { qty: 0, sales: 0, names: [] };
+  const productReport = {
+    list: profitAnalysis.productStats,
+    others: profitAnalysis.unregisteredProducts,
+    totalTx: profitAnalysis.productSalesCount,
+    totalCost: profitAnalysis.totalCost,
+  };
 
-    for (const tx of productSales) {
-      const descNorm = normalizeText(tx.description);
-      const matched = [...products]
-        .sort((a, b) => b.name.length - a.name.length)
-        .find((prod) => {
-          const prodNorm = normalizeText(prod.name);
-          return prodNorm.length > 0 && descNorm.length > 0 && (descNorm === prodNorm || descNorm.includes(prodNorm));
-        });
-
-      if (matched) {
-        const entry = map.get(matched.id) || {
-          id: matched.id,
-          name: matched.name,
-          qty: 0,
-          sales: 0,
-          cost: 0,
-        };
-        const qty = matched.price > 0 ? Math.max(1, Math.round(tx.amount / matched.price)) : 1;
-        entry.qty += qty;
-        entry.sales += tx.amount;
-        entry.cost += matched.cost * qty;
-        map.set(matched.id, entry);
-      } else {
-        others.qty += 1;
-        others.sales += tx.amount;
-        const cleanDesc = (tx.description || '').trim();
-        if (cleanDesc && !others.names.includes(cleanDesc)) {
-          others.names.push(cleanDesc);
-        }
-      }
-    }
-
-    return {
-      list: Array.from(map.values()).sort((a, b) => b.qty - a.qty),
-      others,
-      totalTx: productSales.length,
-      totalCost: Array.from(map.values()).reduce((acc, item) => acc + item.cost, 0),
-    };
-  }, [periodTransactions, products]);
-
-  const netProfit = summary.totalIncome - productReport.totalCost - summary.totalExpense;
-  const netMargin = summary.totalIncome > 0 ? (netProfit / summary.totalIncome) * 100 : 0;
+  const netProfit = profitAnalysis.knownProfit;
+  const netMargin = profitAnalysis.knownMargin;
 
   const customTx = useMemo(
     () => (period === 'custom' && startDate && endDate ? getTransactionsByPeriod(startDate, endDate) : []),
@@ -435,25 +407,55 @@ export function ReportsTab({
           <Card
             className={cn(
               'overflow-hidden',
-              netProfit >= 0 ? 'border-success' : 'border-destructive'
+              profitAnalysis.allUncosted
+                ? 'border-warning/40'
+                : netProfit >= 0
+                  ? 'border-success'
+                  : 'border-destructive'
             )}
           >
-            <div className={cn('p-5', netProfit >= 0 ? 'gradient-success' : 'gradient-expense')}>
-              <p className="text-sm font-medium text-primary-foreground/80 mb-1">
-                Lucro {periodLabels[period]}
-              </p>
-              <p className="text-4xl font-extrabold text-primary-foreground flex items-center gap-2 tabular-nums">
-                {netProfit >= 0 ? (
-                  <TrendingUp className="w-8 h-8" />
-                ) : (
-                  <TrendingDown className="w-8 h-8" />
+            {profitAnalysis.allUncosted ? (
+              <div className="p-5 bg-warning-light">
+                <p className="text-sm font-medium text-warning mb-1">
+                  Lucro {periodLabels[period]}
+                </p>
+                <p className="text-2xl font-extrabold text-warning flex items-center gap-2">
+                  <AlertCircle className="w-7 h-7 shrink-0" />
+                  Sem custo informado
+                </p>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                  {profitAnalysis.uncostedCount === 1
+                    ? '1 venda sem custo informado'
+                    : `${profitAnalysis.uncostedCount} vendas sem custo informado`}{' '}
+                  ({formatBRL(profitAnalysis.uncostedSales)}). O faturamento conta normalmente;
+                  cadastre o custo dos produtos para ver o lucro real.
+                </p>
+              </div>
+            ) : (
+              <div className={cn('p-5', netProfit >= 0 ? 'gradient-success' : 'gradient-expense')}>
+                <p className="text-sm font-medium text-primary-foreground/80 mb-1">
+                  Lucro {periodLabels[period]}
+                </p>
+                <p className="text-4xl font-extrabold text-primary-foreground flex items-center gap-2 tabular-nums">
+                  {netProfit >= 0 ? (
+                    <TrendingUp className="w-8 h-8" />
+                  ) : (
+                    <TrendingDown className="w-8 h-8" />
+                  )}
+                  {formatBRL(netProfit)}
+                </p>
+                <p className="text-sm font-medium text-primary-foreground/90 mt-1 tabular-nums">
+                  Margem: {netMargin !== null ? formatPercent(netMargin) : '—'}
+                </p>
+                {profitAnalysis.hasUncostedSales && (
+                  <p className="text-xs text-primary-foreground/85 mt-2 bg-black/15 rounded-lg px-2.5 py-1.5 leading-snug">
+                    {profitAnalysis.uncostedCount === 1
+                      ? `1 venda sem custo informado (${formatBRL(profitAnalysis.uncostedSales)}) não entrou no lucro.`
+                      : `${profitAnalysis.uncostedCount} vendas sem custo informado (${formatBRL(profitAnalysis.uncostedSales)}) não entraram no lucro.`}
+                  </p>
                 )}
-                {formatBRL(netProfit)}
-              </p>
-              <p className="text-sm font-medium text-primary-foreground/90 mt-1 tabular-nums">
-                Margem: {formatPercent(netMargin)}
-              </p>
-            </div>
+              </div>
+            )}
           </Card>
 
           <div className="grid grid-cols-2 gap-3">
@@ -609,7 +611,8 @@ export function ReportsTab({
               <span className="font-bold text-foreground text-2xl tabular-nums">
                 {summary.transactionCount}
               </span>{' '}
-              movimentações {periodLabels[period].toLowerCase()}
+              {summary.transactionCount === 1 ? 'movimentação' : 'movimentações'}{' '}
+              {periodLabels[period].toLowerCase()}
             </p>
           </Card>
         </>

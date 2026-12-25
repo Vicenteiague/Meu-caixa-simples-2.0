@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
   Calendar,
+  ChevronRight,
   Cloud,
   CloudOff,
   Crown,
   Download,
+  FileText,
   LogOut,
   MessageCircle,
   Monitor,
@@ -16,6 +18,8 @@ import {
   RefreshCw,
   Search,
   Shield,
+  ShieldCheck,
+  Sparkles,
   Store,
   Sun,
   Target,
@@ -27,7 +31,7 @@ import { format, isThisWeek, isThisYear, isToday, isYesterday, parseISO } from '
 import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
-import { CATEGORY_LABELS, cn, formatBRL } from '../../lib/utils';
+import { CATEGORY_LABELS, cn, formatBRL, WHATSAPP_SUPPORT_URL } from '../../lib/utils';
 import type { BusinessSettings, BusinessType, ThemeMode, Transaction } from '../../types/finance';
 import { Button, Card, CardContent, ConfirmDialog, Input, Switch } from '../ui/primitives';
 import { PWAInstallSettingsCard } from './PWAInstallPrompt';
@@ -39,6 +43,7 @@ export function HistoryTab({
   transactions: Transaction[];
   onDelete: (id: string) => void;
 }) {
+  const { user } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'income' | 'expense' | 'pix'>('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -206,7 +211,12 @@ export function HistoryTab({
         </div>
       )}
 
-      {transactions.some((t) => !t.synced) && (
+      {!user && transactions.length > 0 && (
+        <p className="text-center text-xs text-muted-foreground">
+          Modo local: dados neste aparelho
+        </p>
+      )}
+      {!!user && transactions.some((t) => !t.synced) && (
         <p className="text-center text-xs text-muted-foreground">
           ⏳ Alguns registros aguardam sincronização
         </p>
@@ -422,7 +432,7 @@ export function SettingsTab({
                 <span className="text-success">✓</span> Dados criptografados
               </div>
             </div>
-            <Button className="w-full h-12 font-bold shadow-button" onClick={() => navigate('/auth')}>
+            <Button className="w-full h-12 font-bold shadow-button" onClick={() => navigate('/planos')}>
               <User className="w-5 h-5" />
               Criar conta grátis
             </Button>
@@ -430,19 +440,40 @@ export function SettingsTab({
         </Card>
       )}
 
+      <Card className="border-primary/20">
+        <CardContent className="p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shrink-0">
+              <Sparkles className="w-5 h-5 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-foreground truncate">Planos</h3>
+              <p className="text-xs text-muted-foreground truncate">
+                7 dias grátis • Depois R$ 29,90/mês
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={() => navigate('/planos')}
+          >
+            Ver planos
+          </Button>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="p-4">
           <a
-            href={
-              'https://wa.me/5567993174612?text=' +
-              encodeURIComponent('Vim do App Meu Caixa Simples')
-            }
+            href={WHATSAPP_SUPPORT_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
             <Button variant="outline" className="w-full h-12 gap-2">
               <MessageCircle className="w-5 h-5 text-success" />
-              Suporte
+              Falar com o suporte no WhatsApp
             </Button>
           </a>
         </CardContent>
@@ -625,8 +656,33 @@ export function SettingsTab({
         }}
       />
 
+      <Card>
+        <CardContent className="p-0 divide-y divide-border">
+          <Link
+            to="/termos"
+            className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <FileText className="w-5 h-5 text-muted-foreground" />
+              <span className="font-medium text-sm text-foreground">Termos de Uso</span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
+          <Link
+            to="/privacidade"
+            className="flex items-center justify-between gap-3 p-4 hover:bg-muted/50 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="w-5 h-5 text-muted-foreground" />
+              <span className="font-medium text-sm text-foreground">Política de Privacidade</span>
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
+        </CardContent>
+      </Card>
+
       <p className="text-center text-xs text-muted-foreground pt-4">
-        Meu Caixa v1.0.0 • Feito com ❤️ para pequenos empreendedores
+        Meu Caixa Simples v1.0.0 • Feito com ❤️ para pequenos empreendedores
       </p>
     </div>
   );

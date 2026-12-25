@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowDownCircle,
@@ -11,6 +11,7 @@ import {
   Crown,
   History,
   Home,
+  Info,
   Lock,
   Minus,
   Package,
@@ -25,6 +26,7 @@ import {
   TriangleAlert,
   Wallet,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -85,7 +87,7 @@ export function AppHeader({
   isOnline,
   isSyncing = false,
   pendingCount = 0,
-  businessName = 'Meu Caixa',
+  businessName = 'Meu Caixa Simples',
 }: {
   isOnline: boolean;
   isSyncing?: boolean;
@@ -95,6 +97,7 @@ export function AppHeader({
   const { user, isSuperAdmin, isAdmin } = useAuth();
   const navigate = useNavigate();
   const loggedIn = !!user;
+  const [localInfoOpen, setLocalInfoOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-sm border-b border-border safe-top">
@@ -166,27 +169,92 @@ export function AppHeader({
               )}
             </div>
           ) : (
-            <div
-              className={cn(
-                'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
-                isOnline ? 'bg-muted text-muted-foreground' : 'bg-destructive-light text-destructive'
-              )}
-            >
-              {isOnline ? (
-                <>
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>Modo local</span>
-                </>
-              ) : (
-                <>
-                  <WifiOff className="w-3.5 h-3.5" />
-                  <span>Offline</span>
-                </>
-              )}
+            <div className="flex items-center gap-1">
+              <div
+                className={cn(
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
+                  isOnline ? 'bg-muted text-muted-foreground' : 'bg-destructive-light text-destructive'
+                )}
+              >
+                {isOnline ? (
+                  <>
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span>Modo local</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="w-3.5 h-3.5" />
+                    <span>Offline</span>
+                  </>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLocalInfoOpen(true)}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer touch-manipulation"
+                aria-label="Sobre o modo local"
+                title="Sobre o modo local"
+              >
+                <Info className="w-4 h-4" />
+              </button>
             </div>
           )}
         </div>
       </div>
+
+      {localInfoOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 backdrop-blur-sm p-4"
+          onClick={() => setLocalInfoOpen(false)}
+        >
+          <Card
+            className="w-full max-w-sm p-5 space-y-4 shadow-float animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center shrink-0">
+                  <Smartphone className="w-5 h-5 text-primary" />
+                </div>
+                <h3 className="font-bold text-base text-foreground">Modo local</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLocalInfoOpen(false)}
+                className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground cursor-pointer"
+                aria-label="Fechar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Você está usando sem conta: seus dados ficam só neste aparelho. Se trocar de celular
+              ou limpar o navegador, pode perder tudo. Crie uma conta grátis para sincronizar e
+              fazer backup.
+            </p>
+
+            <div className="space-y-2">
+              <Button
+                className="w-full h-11 font-bold"
+                onClick={() => {
+                  setLocalInfoOpen(false);
+                  navigate('/planos');
+                }}
+              >
+                Criar conta grátis
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full h-10"
+                onClick={() => setLocalInfoOpen(false)}
+              >
+                Entendi
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </header>
   );
 }
@@ -222,17 +290,36 @@ export function SummaryCard({
   type,
   value,
   label,
+  displayText,
+  subtitle,
   className,
 }: {
   type: keyof typeof SUMMARY_STYLES;
   value: number;
   label: string;
+  displayText?: string;
+  subtitle?: string;
   className?: string;
 }) {
   const cfg = SUMMARY_STYLES[type];
-  const negative = value < 0;
-  const IconComp = negative && type === 'profit' ? TrendingDown : cfg.icon;
-  const valueClass = negative ? 'text-destructive' : cfg.valueClass;
+  const hasCustomText = Boolean(displayText);
+  const negative = !hasCustomText && value < 0;
+  const IconComp = hasCustomText
+    ? TriangleAlert
+    : negative && type === 'profit'
+      ? TrendingDown
+      : cfg.icon;
+  const iconBgClass = hasCustomText ? 'bg-warning-light' : cfg.bgClass;
+  const iconClass = hasCustomText
+    ? 'text-warning'
+    : negative
+      ? 'text-destructive'
+      : cfg.iconClass;
+  const valueClass = hasCustomText
+    ? 'text-warning'
+    : negative
+      ? 'text-destructive'
+      : cfg.valueClass;
 
   return (
     <Card className={cn('overflow-hidden', className)}>
@@ -241,17 +328,28 @@ export function SummaryCard({
           <div
             className={cn(
               'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0',
-              cfg.bgClass
+              iconBgClass
             )}
           >
-            <IconComp className={cn('w-5 h-5', negative ? 'text-destructive' : cfg.iconClass)} />
+            <IconComp className={cn('w-5 h-5', iconClass)} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs text-muted-foreground font-medium truncate">{label}</p>
-            <p className={cn('text-base font-bold truncate tabular-nums', valueClass)}>
-              {negative ? '-' : ''}
-              {formatBRL(Math.abs(value))}
+            <p
+              className={cn(
+                hasCustomText ? 'text-xs leading-tight font-bold' : 'text-base font-bold truncate tabular-nums',
+                valueClass
+              )}
+            >
+              {hasCustomText
+                ? displayText
+                : `${negative ? '-' : ''}${formatBRL(Math.abs(value))}`}
             </p>
+            {subtitle && (
+              <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
+                {subtitle}
+              </p>
+            )}
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { endOfDay, startOfDay } from 'date-fns';
 import { toast } from 'sonner';
 import {
   AppHeader,
@@ -10,15 +11,18 @@ import {
   TrialBanner,
 } from '../components/app/AppChrome';
 import { HistoryTab, SettingsTab } from '../components/app/HistoryAndSettings';
+import { OnboardingModal } from '../components/app/OnboardingModal';
 import { ProductsTab, ProfitCalculatorTab } from '../components/app/ProductsAndCalculator';
 import { PWAInstallBanner } from '../components/app/PWAInstallPrompt';
 import { ReportsTab } from '../components/app/ReportsTab';
-import { TransactionModal } from '../components/app/TransactionModal';
+import { PRODUCTS_STORAGE_KEY, TransactionModal } from '../components/app/TransactionModal';
 import { useAuth } from '../contexts/AuthContext';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useBusinessSettings, useTheme } from '../hooks/useThemeAndSettings';
 import { useTransactions } from '../hooks/useTransactions';
-import type { AppTab, Transaction, TransactionType } from '../types/finance';
+import { calculateSalesProfit } from '../lib/profit';
+import type { AppTab, Product, Transaction, TransactionType } from '../types/finance';
 
 const TAB_TITLES: Record<AppTab, string> = {
   home: 'Início',
@@ -50,8 +54,20 @@ export default function DashboardPage() {
   } = useTransactions();
   const { settings, updateSettings } = useBusinessSettings();
   const { theme, setTheme } = useTheme();
+  const [products] = useLocalStorage<Product[]>(PRODUCTS_STORAGE_KEY, []);
 
   const dailySummary = getDailySummary();
+  const todayProfit = useMemo(() => {
+    const now = new Date();
+    const todayTx = getTransactionsByPeriod(startOfDay(now), endOfDay(now));
+    return calculateSalesProfit(todayTx, products);
+  }, [getTransactionsByPeriod, products]);
+
+  const shouldShowOnboarding =
+    !settings.onboardingDone &&
+    (!settings.businessName ||
+      settings.businessName === 'Meu Negócio' ||
+      settings.businessName === 'Meu Caixa Simples');
 
   const handleAddTransaction = (tx: Omit<Transaction, 'id' | 'createdAt' | 'synced'>) => {
     if (isReadOnly) {
@@ -87,7 +103,19 @@ export default function DashboardPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <SummaryCard type="income" value={dailySummary.totalIncome} label="Vendas Hoje" />
               <SummaryCard type="expense" value={dailySummary.totalExpense} label="Despesas Hoje" />
-              <SummaryCard type="profit" value={dailySummary.profit} label="Lucro do Dia" />
+              <SummaryCard
+                type="profit"
+                value={todayProfit.knownProfit}
+                label="Lucro do Dia"
+                displayText={todayProfit.allUncosted ? 'Sem custo informado' : undefined}
+                subtitle={
+                  todayProfit.allUncosted
+                    ? 'Faturamento normal'
+                    : todayProfit.hasUncostedSales
+                      ? `${todayProfit.uncostedCount} sem custo não somada${todayProfit.uncostedCount > 1 ? 's' : ''}`
+                      : undefined
+                }
+              />
               <SummaryCard type="balance" value={totalBalance} label="Saldo Total" />
             </div>
 
@@ -165,6 +193,27 @@ export default function DashboardPage() {
         type={modalType || 'income'}
         onClose={() => setModalType(null)}
         onSubmit={handleAddTransaction}
+      />
+      <OnboardingModal
+        open={shouldShowOnboarding}
+        initialGoal={settings.monthlyGoal}
+        onSave={({ businessName, monthlyGoal }) => {
+          updateSettings({
+            businessName,
+            monthlyGoal,
+            onboardingDone: true,
+          });
+          toast.success('Configuração salva!');
+        }}
+        onSkip={() => {
+          updateSettings({
+            businessName:
+              settings.businessName === 'Meu Negócio'
+                ? 'Meu Caixa Simples'
+                : settings.businessName || 'Meu Caixa Simples',
+            onboardingDone: true,
+          });
+        }}
       />
       {isReadOnly && !isLifetime && activeTab !== 'settings' && <ExpiredOverlay />}
     </div>

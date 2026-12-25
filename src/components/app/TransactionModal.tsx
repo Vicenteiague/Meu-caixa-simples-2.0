@@ -479,7 +479,7 @@ export function TransactionModal({
             <Input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ex: Venda para João"
+              placeholder={isIncome ? 'Ex: Venda para João' : 'Ex: Pagamento do fornecedor'}
               className="h-12"
             />
           </div>

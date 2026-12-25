@@ -4,10 +4,11 @@ import type { BusinessSettings, ThemeMode } from '../types/finance';
 
 export const SETTINGS_STORAGE_KEY = 'meu-caixa-settings';
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
-  businessName: 'Meu Negócio',
+  businessName: 'Meu Caixa Simples',
   businessType: 'geral',
   monthlyGoal: 5000,
   autoSync: true,
+  onboardingDone: false,
 };
 
 export function useBusinessSettings() {

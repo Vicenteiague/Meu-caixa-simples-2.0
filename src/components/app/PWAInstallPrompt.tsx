@@ -55,7 +55,7 @@ function InstallGuideModal({
             />
             <div>
               <h3 className="font-display font-bold text-lg text-white leading-tight">
-                Instalar Meu Caixa
+                Instalar Meu Caixa Simples
               </h3>
               <p className="text-xs text-[#EFFCFA]/75">
                 Acesso rápido direto da tela inicial
@@ -186,7 +186,7 @@ export function PWAInstallSettingsCard() {
     if (isInstallable) {
       const outcome = await install();
       if (outcome === 'accepted') {
-        toast.success('Meu Caixa instalado com sucesso!');
+        toast.success('Meu Caixa Simples instalado com sucesso!');
         setGuideOpen(false);
         return;
       }
@@ -207,7 +207,7 @@ export function PWAInstallSettingsCard() {
           <div>
             <h3 className="font-bold text-foreground">App instalado</h3>
             <p className="text-sm text-muted-foreground">
-              O Meu Caixa já está na sua tela inicial e funciona offline.
+              O Meu Caixa Simples já está na sua tela inicial e funciona offline.
             </p>
           </div>
         </CardContent>
@@ -241,7 +241,7 @@ export function PWAInstallSettingsCard() {
             size="lg"
           >
             <Download className="w-5 h-5" />
-            Instalar Meu Caixa
+            Instalar Meu Caixa Simples
           </Button>
         </CardContent>
       </Card>
@@ -275,7 +275,7 @@ export function PWAInstallBanner() {
     if (isInstallable) {
       const outcome = await install();
       if (outcome === 'accepted') {
-        toast.success('Meu Caixa instalado com sucesso!');
+        toast.success('Meu Caixa Simples instalado com sucesso!');
         setGuideOpen(false);
         return;
       }
@@ -296,7 +296,7 @@ export function PWAInstallBanner() {
             className="w-11 h-11 rounded-xl border border-[#BCA774]/45 shrink-0"
           />
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-sm text-white truncate">Instalar Meu Caixa</p>
+            <p className="font-bold text-sm text-white truncate">Instalar Meu Caixa Simples</p>
             <p className="text-xs text-[#EFFCFA]/75 truncate">
               Abre rápido e funciona offline
             </p>

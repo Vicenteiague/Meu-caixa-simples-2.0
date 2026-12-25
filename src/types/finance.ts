@@ -34,6 +34,7 @@ export interface BusinessSettings {
   businessType: BusinessType;
   monthlyGoal: number;
   autoSync: boolean;
+  onboardingDone?: boolean;
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system';

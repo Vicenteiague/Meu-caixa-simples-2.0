@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, Lock, Mail, Phone, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,7 +29,8 @@ function GoogleLogo() {
 }
 
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [searchParams] = useSearchParams();
+  const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -304,6 +305,20 @@ export default function AuthPage() {
                 )}
               </Button>
             </form>
+
+            {!isLogin && (
+              <p className="mt-3 text-center text-xs text-[#EFFCFA]/75 leading-relaxed">
+                Ao criar a conta, você concorda com os{' '}
+                <Link to="/termos" className="text-[#EADFAF] underline hover:text-white">
+                  Termos de Uso
+                </Link>{' '}
+                e a{' '}
+                <Link to="/privacidade" className="text-[#EADFAF] underline hover:text-white">
+                  Política de Privacidade
+                </Link>
+                .
+              </p>
+            )}
 
             {isLogin && (
               <div className="mt-4 text-center">
